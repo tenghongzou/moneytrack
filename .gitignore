@@ -1,0 +1,13 @@
+# macOS
+.DS_Store
+
+# 編輯器
+.vscode/
+.idea/
+*.swp
+
+# 本機備份匯出檔（避免不小心把個人財務資料 commit 上去）
+*.json
+!package.json
+資產紀錄_*.csv
+錢途戰報_*.png
