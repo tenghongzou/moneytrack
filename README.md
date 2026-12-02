@@ -21,6 +21,32 @@
 
 直接用瀏覽器打開 `index.html` 即可，無需安裝、無需伺服器。
 
+## ☁️ Cloudflare Workers 部署
+
+正式網域：<https://moneytrack.kanovra.com>。Worker 名稱為 `moneytrack`，由 `wrangler.jsonc` 管理 Custom Domain；`kanovra.com` 必須位於部署帳號下，並由 Cloudflare 管理 DNS。
+
+GitHub Actions（`.github/workflows/deploy.yml`）會在 PR 建立時建置及執行 Wrangler dry run；推送到 `main` 或手動執行工作流程時，驗證成功後部署正式站並檢查首頁。
+
+在 GitHub 儲存庫的 **Settings → Secrets and variables → Actions** 設定以下 Repository secrets：
+
+- `CLOUDFLARE_ACCOUNT_ID`：部署帳號的 Account ID。
+- `CLOUDFLARE_API_TOKEN`：專供 CI 使用的 Cloudflare API Token。可由 **Edit Cloudflare Workers** 範本建立，限制為部署帳號及 `kanovra.com` zone；須包含 Workers Scripts 編輯、Workers Routes 編輯及 Zone 讀取權限，以部署 Worker 和管理 Custom Domain。不要使用本機 OAuth Token 作為 CI 憑證。
+
+參考：[Cloudflare GitHub Actions 部署文件](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/)。
+
+本機預覽與部署（Node.js 22）：
+
+```sh
+node scripts/build.mjs
+npx --yes wrangler@4.170.0 dev
+# 預檢
+npx --yes wrangler@4.170.0 deploy --dry-run
+# 手動部署（先執行 wrangler login 或設定 Cloudflare 環境變數）
+npx --yes wrangler@4.170.0 deploy
+```
+
+建置只會將 `index.html` 複製到 `dist/`，部署資產限定在此目錄。切換到正式網域前，請先從原本使用的網址／本機檔案匯出 JSON，再於新網域匯入；localStorage 資料不會跨網址自動搬移。
+
 ## 🔒 隱私
 
 所有資料僅存於**你自己的瀏覽器 localStorage**，不會上傳到任何伺服器，完全離線可用。建議定期用「匯出 JSON」備份。

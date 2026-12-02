@@ -11,3 +11,10 @@
 !package.json
 資產紀錄_*.csv
 錢途戰報_*.png
+
+# Cloudflare 與部署產物
+node_modules/
+dist/
+.wrangler/
+.dev.vars*
+.env*
