@@ -5,245 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>錢途 MoneyTrack</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📈</text></svg>">
-<style>
-  :root {
-    color-scheme: light dark;
-    --bg: #f4f6fb;
-    --surface: #ffffff;
-    --surface-2: #f8fafc;
-    --border: #e2e8f0;
-    --text: #1e293b;
-    --text-muted: #64748b;
-    --primary: #4f46e5;
-    --primary-weak: #eef2ff;
-    --net: #4f46e5;
-    --bank: #0ea5e9;
-    --stock: #f59e0b;
-    --up: #16a34a;
-    --down: #dc2626;
-    --shadow: 0 1px 3px rgba(15,23,42,.08), 0 1px 2px rgba(15,23,42,.04);
-    --radius: 14px;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) {
-      --bg: #0b1120;
-      --surface: #131c31;
-      --surface-2: #0f1728;
-      --border: #26324a;
-      --text: #e5eaf3;
-      --text-muted: #93a1b5;
-      --primary: #818cf8;
-      --primary-weak: #1e254a;
-      --net: #818cf8;
-      --bank: #38bdf8;
-      --stock: #fbbf24;
-      --up: #4ade80;
-      --down: #f87171;
-      --shadow: 0 1px 3px rgba(0,0,0,.4);
-    }
-  }
-  :root[data-theme="dark"] {
-    --bg: #0b1120;
-    --surface: #131c31;
-    --surface-2: #0f1728;
-    --border: #26324a;
-    --text: #e5eaf3;
-    --text-muted: #93a1b5;
-    --primary: #818cf8;
-    --primary-weak: #1e254a;
-    --net: #818cf8;
-    --bank: #38bdf8;
-    --stock: #fbbf24;
-    --up: #4ade80;
-    --down: #f87171;
-    --shadow: 0 1px 3px rgba(0,0,0,.4);
-  }
-
-  * { box-sizing: border-box; }
-  body {
-    margin: 0;
-    background: var(--bg);
-    color: var(--text);
-    font-family: -apple-system, "PingFang TC", "Microsoft JhengHei", "Segoe UI", system-ui, sans-serif;
-    line-height: 1.5;
-    -webkit-font-smoothing: antialiased;
-  }
-  .wrap { max-width: 1080px; margin: 0 auto; padding: 20px 16px 64px; }
-
-  header.top {
-    display: flex; align-items: center; justify-content: space-between;
-    gap: 12px; margin-bottom: 20px; flex-wrap: wrap;
-  }
-  header.top h1 { font-size: 22px; margin: 0; letter-spacing: .5px; }
-  header.top .sub { color: var(--text-muted); font-size: 13px; margin-top: 2px; }
-  .theme-btn {
-    border: 1px solid var(--border); background: var(--surface); color: var(--text);
-    border-radius: 999px; padding: 8px 14px; cursor: pointer; font-size: 13px;
-  }
-  .theme-btn:hover { border-color: var(--primary); }
-
-  .card {
-    background: var(--surface); border: 1px solid var(--border);
-    border-radius: var(--radius); box-shadow: var(--shadow);
-  }
-  section { margin-bottom: 20px; }
-  .section-title {
-    font-size: 14px; font-weight: 600; color: var(--text-muted);
-    text-transform: none; margin: 0 0 12px; display: flex; align-items: center; gap: 8px;
-  }
-
-  /* Summary cards */
-  .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
-  .stat { padding: 16px 18px; }
-  .stat .label { font-size: 12px; color: var(--text-muted); }
-  .stat .value { font-size: 24px; font-weight: 700; margin-top: 6px; letter-spacing: .3px; }
-  .stat .delta { font-size: 12px; margin-top: 6px; display: inline-flex; gap: 4px; align-items: center; }
-  .stat.net .value { color: var(--net); }
-  .stat.bank .value { color: var(--bank); }
-  .stat.stock .value { color: var(--stock); }
-  .up { color: var(--up); }
-  .down { color: var(--down); }
-  .flat { color: var(--text-muted); }
-
-  /* Goal */
-  .goal-box { padding: 16px 18px; }
-  .goal-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
-  .goal-head .pct { font-weight: 700; color: var(--primary); }
-  .goal-input { width: 160px; }
-  .progress { height: 12px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 999px; overflow: hidden; margin-top: 12px; }
-  .progress > i { display: block; height: 100%; background: linear-gradient(90deg, var(--bank), var(--net)); border-radius: 999px; transition: width .4s ease; }
-
-  /* Chart */
-  .chart-card { padding: 16px 18px; }
-  .legend { display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 8px; }
-  .legend button {
-    border: 0; background: none; cursor: pointer; font-size: 13px; color: var(--text);
-    display: inline-flex; align-items: center; gap: 6px; padding: 4px 2px; opacity: 1;
-  }
-  .legend button.off { opacity: .35; text-decoration: line-through; }
-  .legend .dot { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
-  .chart-holder { position: relative; width: 100%; overflow-x: auto; }
-  svg.chart { width: 100%; height: auto; display: block; }
-  .empty-hint { color: var(--text-muted); font-size: 14px; text-align: center; padding: 40px 12px; }
-  .tooltip {
-    position: absolute; pointer-events: none; background: var(--surface);
-    border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px;
-    font-size: 12px; box-shadow: var(--shadow); opacity: 0; transition: opacity .12s; z-index: 5; white-space: nowrap;
-  }
-  .tooltip .tt-date { font-weight: 600; margin-bottom: 4px; }
-  .tooltip .tt-row { display: flex; justify-content: space-between; gap: 14px; }
-
-  /* Form */
-  .form-card { padding: 18px; }
-  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
-  .field { margin-bottom: 12px; }
-  .field label { display: block; font-size: 12px; color: var(--text-muted); margin-bottom: 5px; }
-  input[type="text"], input[type="number"], input[type="date"] {
-    width: 100%; padding: 9px 11px; border: 1px solid var(--border); border-radius: 9px;
-    background: var(--surface-2); color: var(--text); font-size: 14px; font-family: inherit;
-  }
-  input:focus { outline: none; border-color: var(--primary); }
-  .rows-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
-  .rows-head .subtotal { font-size: 13px; color: var(--text-muted); }
-  .rows-head .subtotal b { color: var(--text); }
-  .line-rows { display: flex; flex-direction: column; gap: 8px; }
-  .line-row { display: grid; grid-template-columns: 1.2fr 1fr auto; gap: 8px; align-items: center; }
-  .icon-btn {
-    border: 1px solid var(--border); background: var(--surface); color: var(--text-muted);
-    width: 34px; height: 36px; border-radius: 9px; cursor: pointer; font-size: 16px; line-height: 1;
-  }
-  .icon-btn:hover { color: var(--down); border-color: var(--down); }
-  .add-line {
-    margin-top: 10px; border: 1px dashed var(--border); background: none; color: var(--primary);
-    padding: 8px 12px; border-radius: 9px; cursor: pointer; font-size: 13px; width: 100%;
-  }
-  .add-line:hover { background: var(--primary-weak); }
-
-  .btn {
-    border: 0; border-radius: 10px; padding: 10px 18px; font-size: 14px; font-weight: 600;
-    cursor: pointer; font-family: inherit;
-  }
-  .btn-primary { background: var(--primary); color: #fff; }
-  .btn-primary:hover { filter: brightness(1.06); }
-  .btn-ghost { background: var(--surface); color: var(--text); border: 1px solid var(--border); }
-  .btn-ghost:hover { border-color: var(--primary); }
-  .form-actions { display: flex; gap: 10px; align-items: center; margin-top: 6px; flex-wrap: wrap; }
-  .form-net { margin-left: auto; font-size: 14px; color: var(--text-muted); }
-  .form-net b { color: var(--net); font-size: 18px; }
-  .editing-badge { font-size: 12px; color: var(--stock); font-weight: 600; }
-
-  /* History table */
-  .table-card { padding: 6px 4px; }
-  table { width: 100%; border-collapse: collapse; font-size: 14px; }
-  thead th { text-align: right; font-size: 12px; color: var(--text-muted); font-weight: 600; padding: 12px 12px; border-bottom: 1px solid var(--border); }
-  thead th:first-child { text-align: left; }
-  tbody td { padding: 12px 12px; border-bottom: 1px solid var(--border); text-align: right; }
-  tbody td:first-child { text-align: left; }
-  tbody tr.main:hover { background: var(--surface-2); }
-  .row-toggle { cursor: pointer; user-select: none; display: inline-flex; align-items: center; gap: 6px; }
-  .row-toggle .caret { transition: transform .15s; color: var(--text-muted); font-size: 11px; }
-  .row-toggle.open .caret { transform: rotate(90deg); }
-  .num { font-variant-numeric: tabular-nums; }
-  .row-actions button { margin-left: 6px; }
-  .link-btn { border: 0; background: none; color: var(--primary); cursor: pointer; font-size: 13px; padding: 4px; }
-  .link-btn.danger { color: var(--down); }
-  .detail-row td { background: var(--surface-2); }
-  .detail-wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; padding: 4px 8px 10px; }
-  .detail-wrap h4 { margin: 0 0 6px; font-size: 12px; color: var(--text-muted); }
-  .detail-wrap ul { margin: 0; padding: 0; list-style: none; }
-  .detail-wrap li { display: flex; justify-content: space-between; padding: 3px 0; font-size: 13px; border-bottom: 1px dashed var(--border); }
-  .detail-note { grid-column: 1 / -1; font-size: 13px; color: var(--text-muted); }
-
-  /* Data manage */
-  .manage-card { padding: 16px 18px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
-  .manage-card .spacer { flex: 1; }
-
-  /* Modal */
-  .overlay {
-    position: fixed; inset: 0; background: rgba(15,23,42,.5); display: none;
-    align-items: center; justify-content: center; z-index: 50; padding: 20px;
-  }
-  .overlay.show { display: flex; }
-  .modal { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 22px; max-width: 380px; width: 100%; box-shadow: var(--shadow); }
-  .modal p { margin: 0 0 18px; }
-  .modal .modal-actions { display: flex; gap: 10px; justify-content: flex-end; }
-
-  .toast {
-    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(20px);
-    background: var(--text); color: var(--surface); padding: 11px 18px; border-radius: 10px;
-    font-size: 13px; opacity: 0; pointer-events: none; transition: all .25s; z-index: 60;
-  }
-  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
-
-  /* Footer */
-  .site-footer {
-    margin-top: 44px; padding-top: 26px; border-top: 1px solid var(--border);
-    text-align: center; color: var(--text-muted);
-  }
-  .site-footer .foot-brand { font-weight: 700; color: var(--text); font-size: 15px; letter-spacing: .3px; }
-  .site-footer .foot-slogan { font-size: 13px; margin-top: 5px; }
-  .site-footer .foot-meta { font-size: 12px; margin-top: 12px; opacity: .75; }
-
-  /* Report (本月戰報) modal */
-  .report-modal { max-width: 440px; width: 100%; text-align: center; }
-  .report-modal h3 { margin: 0 0 4px; font-size: 17px; }
-  .report-modal .rp-hint { color: var(--text-muted); font-size: 12px; margin: 0 0 16px; }
-  .report-preview { display: flex; justify-content: center; }
-  .report-preview canvas {
-    width: 100%; max-width: 320px; height: auto; border-radius: 16px;
-    box-shadow: 0 12px 34px rgba(15,23,42,.32);
-  }
-  .report-actions { display: flex; gap: 10px; justify-content: center; margin-top: 18px; }
-
-  @media (max-width: 760px) {
-    .cards { grid-template-columns: repeat(2, 1fr); }
-    .form-grid { grid-template-columns: 1fr; }
-    .detail-wrap { grid-template-columns: 1fr; }
-    thead th.hide-sm, tbody td.hide-sm { display: none; }
-    .manage-card { justify-content: center; }
-    .manage-card .spacer { display: none; }
-  }
-</style>
+<link rel="stylesheet" href="src/styles/base.css">
+<link rel="stylesheet" href="src/styles/tiers.css">
 </head>
 <body>
 <div class="wrap">
@@ -252,132 +15,139 @@
       <h1>📈 錢途 <span style="font-weight:600;color:var(--text-muted);font-size:16px;">MoneyTrack</span></h1>
       <div class="sub">追蹤你的錢途 · 你的淨值日記，一眼看見財富的成長軌跡</div>
     </div>
-    <button class="theme-btn" id="themeBtn" type="button">🌙 深色</button>
+    <div class="header-actions">
+      <nav class="nav-tabs" aria-label="頁面切換">
+        <a class="nav-tab active" href="#overview" data-page="overview">📊 資產總覽</a>
+        <a class="nav-tab" href="#tiers" data-page="tiers">🏆 資產階層</a>
+      </nav>
+      <button class="theme-btn" id="themeBtn" type="button">🌙 深色</button>
+    </div>
   </header>
 
-  <!-- 摘要卡片 -->
-  <section>
-    <div class="cards">
-      <div class="card stat net">
-        <div class="label">淨資產（最新）</div>
-        <div class="value" id="sumNet">—</div>
-        <div class="delta" id="sumNetDelta"></div>
-      </div>
-      <div class="card stat bank">
-        <div class="label">銀行存款</div>
-        <div class="value" id="sumBank">—</div>
-        <div class="delta" id="sumBankDelta"></div>
-      </div>
-      <div class="card stat stock">
-        <div class="label">股票總值</div>
-        <div class="value" id="sumStock">—</div>
-        <div class="delta" id="sumStockDelta"></div>
-      </div>
-      <div class="card goal-box">
-        <div class="goal-head">
-          <div class="label">目標達成率</div>
-          <div class="pct" id="goalPct">—</div>
+  <!-- 資產總覽頁 -->
+  <main class="page-view" id="page-overview">
+    <section>
+      <div class="cards">
+        <div class="card stat net">
+          <div class="label">淨資產（最新）</div>
+          <div class="value" id="sumNet">—</div>
+          <div class="delta" id="sumNetDelta"></div>
+          <div><button type="button" class="tier-pill" id="sumTierPill" hidden></button></div>
         </div>
-        <div class="progress"><i id="goalBar" style="width:0%"></i></div>
-        <div class="goal-head" style="margin-top:12px;">
-          <label class="label" for="goalInput" style="margin:0;">目標淨資產</label>
-          <input class="goal-input" id="goalInput" type="number" min="0" step="10000" placeholder="例：5000000">
+        <div class="card stat bank">
+          <div class="label">銀行存款</div>
+          <div class="value" id="sumBank">—</div>
+          <div class="delta" id="sumBankDelta"></div>
         </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- 趨勢圖 -->
-  <section>
-    <div class="card chart-card">
-      <div class="section-title">📈 資產趨勢</div>
-      <div class="legend" id="legend">
-        <button type="button" data-series="net"><span class="dot" style="background:var(--net)"></span>淨資產</button>
-        <button type="button" data-series="bank"><span class="dot" style="background:var(--bank)"></span>銀行存款</button>
-        <button type="button" data-series="stock"><span class="dot" style="background:var(--stock)"></span>股票總值</button>
-      </div>
-      <div class="chart-holder" id="chartHolder">
-        <div class="empty-hint" id="chartEmpty">需要至少 2 筆紀錄才能繪製趨勢圖。</div>
-      </div>
-    </div>
-  </section>
-
-  <!-- 新增/編輯表單 -->
-  <section>
-    <div class="card form-card">
-      <div class="section-title">
-        ✍️ 新增紀錄
-        <span class="editing-badge" id="editingBadge" hidden>（編輯中）</span>
-      </div>
-      <div class="field" style="max-width:220px;">
-        <label for="dateInput">紀錄日期</label>
-        <input type="date" id="dateInput">
-      </div>
-      <div class="form-grid">
-        <div>
-          <div class="rows-head">
-            <strong style="color:var(--bank)">🏦 銀行帳戶</strong>
-            <span class="subtotal">小計 <b id="bankSubtotal">NT$0</b></span>
+        <div class="card stat stock">
+          <div class="label">股票總值</div>
+          <div class="value" id="sumStock">—</div>
+          <div class="delta" id="sumStockDelta"></div>
+        </div>
+        <div class="card goal-box">
+          <div class="goal-head">
+            <div class="label">目標達成率</div>
+            <div class="pct" id="goalPct">—</div>
           </div>
-          <div class="line-rows" id="bankRows"></div>
-          <button type="button" class="add-line" id="addBank">＋ 新增銀行帳戶</button>
-        </div>
-        <div>
-          <div class="rows-head">
-            <strong style="color:var(--stock)">📊 股票持股</strong>
-            <span class="subtotal">小計 <b id="stockSubtotal">NT$0</b></span>
+          <div class="progress"><i id="goalBar" style="width:0%"></i></div>
+          <div class="goal-head" style="margin-top:12px;">
+            <label class="label" for="goalInput" style="margin:0;">目標淨資產</label>
+            <input class="goal-input" id="goalInput" type="number" min="0" step="10000" placeholder="例：5000000">
           </div>
-          <div class="line-rows" id="stockRows"></div>
-          <button type="button" class="add-line" id="addStock">＋ 新增持股</button>
         </div>
       </div>
-      <div class="field" style="margin-top:16px;">
-        <label for="noteInput">備註（選填）</label>
-        <input type="text" id="noteInput" placeholder="例：發年終、賣出部分持股…">
+    </section>
+
+    <section>
+      <div class="card chart-card">
+        <div class="section-title">📈 資產趨勢</div>
+        <div class="legend" id="legend">
+          <button type="button" data-series="net"><span class="dot" style="background:var(--net)"></span>淨資產</button>
+          <button type="button" data-series="bank"><span class="dot" style="background:var(--bank)"></span>銀行存款</button>
+          <button type="button" data-series="stock"><span class="dot" style="background:var(--stock)"></span>股票總值</button>
+        </div>
+        <div class="chart-holder" id="chartHolder">
+          <div class="empty-hint" id="chartEmpty">需要至少 2 筆紀錄才能繪製趨勢圖。</div>
+        </div>
       </div>
-      <div class="form-actions">
-        <button class="btn btn-primary" id="saveBtn" type="button">儲存紀錄</button>
-        <button class="btn btn-ghost" id="cancelEditBtn" type="button" hidden>取消編輯</button>
-        <div class="form-net">本筆淨資產 <b id="formNet">NT$0</b></div>
+    </section>
+
+    <section>
+      <div class="card form-card">
+        <div class="section-title">
+          ✍️ 新增紀錄
+          <span class="editing-badge" id="editingBadge" hidden>（編輯中）</span>
+        </div>
+        <div class="field" style="max-width:220px;">
+          <label for="dateInput">紀錄日期</label>
+          <input type="date" id="dateInput">
+        </div>
+        <div class="form-grid">
+          <div>
+            <div class="rows-head">
+              <strong style="color:var(--bank)">🏦 銀行帳戶</strong>
+              <span class="subtotal">小計 <b id="bankSubtotal">NT$0</b></span>
+            </div>
+            <div class="line-rows" id="bankRows"></div>
+            <button type="button" class="add-line" id="addBank">＋ 新增銀行帳戶</button>
+          </div>
+          <div>
+            <div class="rows-head">
+              <strong style="color:var(--stock)">📊 股票持股</strong>
+              <span class="subtotal">小計 <b id="stockSubtotal">NT$0</b></span>
+            </div>
+            <div class="line-rows" id="stockRows"></div>
+            <button type="button" class="add-line" id="addStock">＋ 新增持股</button>
+          </div>
+        </div>
+        <div class="field" style="margin-top:16px;">
+          <label for="noteInput">備註（選填）</label>
+          <input type="text" id="noteInput" placeholder="例：發年終、賣出部分持股…">
+        </div>
+        <div class="form-actions">
+          <button class="btn btn-primary" id="saveBtn" type="button">儲存紀錄</button>
+          <button class="btn btn-ghost" id="cancelEditBtn" type="button" hidden>取消編輯</button>
+          <div class="form-net">本筆淨資產 <b id="formNet">NT$0</b></div>
+        </div>
       </div>
-    </div>
-  </section>
+    </section>
 
-  <!-- 歷史紀錄 -->
-  <section>
-    <div class="section-title">🗂️ 歷史紀錄</div>
-    <div class="card table-card">
-      <table>
-        <thead>
-          <tr>
-            <th>日期</th>
-            <th>銀行存款</th>
-            <th>股票總值</th>
-            <th>淨資產</th>
-            <th class="hide-sm">較上期</th>
-            <th>操作</th>
-          </tr>
-        </thead>
-        <tbody id="historyBody"></tbody>
-      </table>
-      <div class="empty-hint" id="historyEmpty">尚無紀錄，從上方新增第一筆吧！</div>
-    </div>
-  </section>
+    <section>
+      <div class="section-title">🗂️ 歷史紀錄</div>
+      <div class="card table-card">
+        <table>
+          <thead>
+            <tr>
+              <th>日期</th>
+              <th>銀行存款</th>
+              <th>股票總值</th>
+              <th>淨資產</th>
+              <th class="hide-sm">較上期</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="historyBody"></tbody>
+        </table>
+        <div class="empty-hint" id="historyEmpty">尚無紀錄，從上方新增第一筆吧！</div>
+      </div>
+    </section>
 
-  <!-- 資料管理 -->
-  <section>
-    <div class="card manage-card">
-      <strong style="font-size:13px;color:var(--text-muted)">資料管理</strong>
-      <div class="spacer"></div>
-      <button class="btn btn-primary" id="reportBtn" type="button">📸 本月戰報</button>
-      <button class="btn btn-ghost" id="exportJson" type="button">⬇ 匯出 JSON</button>
-      <button class="btn btn-ghost" id="exportCsv" type="button">⬇ 匯出 CSV</button>
-      <button class="btn btn-ghost" id="importBtn" type="button">⬆ 匯入 JSON</button>
-      <input type="file" id="importFile" accept="application/json,.json" hidden>
-    </div>
-  </section>
+    <section>
+      <div class="card manage-card">
+        <strong style="font-size:13px;color:var(--text-muted)">資料管理</strong>
+        <div class="spacer"></div>
+        <button class="btn btn-primary" id="reportBtn" type="button">📸 本月戰報</button>
+        <button class="btn btn-ghost" id="exportJson" type="button">⬇ 匯出 JSON</button>
+        <button class="btn btn-ghost" id="exportCsv" type="button">⬇ 匯出 CSV</button>
+        <button class="btn btn-ghost" id="importBtn" type="button">⬆ 匯入 JSON</button>
+        <input type="file" id="importFile" accept="application/json,.json" hidden>
+      </div>
+    </section>
+  </main>
 
-  <!-- 頁尾 -->
+  <!-- 資產階層分級頁（由 src/js/tiers.js 掛載） -->
+  <main class="page-view" id="page-tiers" hidden></main>
+
   <footer class="site-footer">
     <div class="foot-brand">📈 錢途 MoneyTrack</div>
     <div class="foot-slogan">追蹤你的錢途 · See where your money is going.</div>
@@ -411,701 +181,10 @@
 
 <div class="toast" id="toast"></div>
 
-<script>
-"use strict";
-(function () {
-  const STORAGE_KEY = "personal-bank-log-v1";
-  const THEME_KEY = "personal-bank-log-theme";
-  const money = new Intl.NumberFormat("zh-TW", { style: "currency", currency: "TWD", maximumFractionDigits: 0 });
-  const num = new Intl.NumberFormat("zh-TW", { maximumFractionDigits: 0 });
-  const fmt = (n) => money.format(Math.round(n || 0));
-
-  // ---------- state ----------
-  const defaultState = () => ({ version: 1, goal: 0, currency: "TWD", entries: [] });
-  let state = defaultState();
-  let editingId = null;
-  const hiddenSeries = new Set();
-
-  function load() {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return defaultState();
-      const data = JSON.parse(raw);
-      if (!data || !Array.isArray(data.entries)) return defaultState();
-      return Object.assign(defaultState(), data);
-    } catch (e) {
-      console.warn("讀取資料失敗，改用空資料。", e);
-      return defaultState();
-    }
-  }
-  function save() {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch (e) {
-      console.warn("寫入資料失敗。", e);
-      showToast("⚠️ 無法儲存到瀏覽器（可能為隱私模式）");
-    }
-  }
-
-  // ---------- helpers ----------
-  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-  const sum = (arr) => (arr || []).reduce((a, b) => a + (Number(b.amount) || 0), 0);
-  function computeTotals(entry) {
-    const bankTotal = sum(entry.banks);
-    const stockTotal = sum(entry.stocks);
-    return { bankTotal, stockTotal, netWorth: bankTotal + stockTotal };
-  }
-  function sortedEntries() {
-    return [...state.entries].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
-  }
-  function todayStr() {
-    const d = new Date();
-    const off = d.getTimezoneOffset();
-    return new Date(d.getTime() - off * 60000).toISOString().slice(0, 10);
-  }
-  function deltaHtml(cur, prev) {
-    if (prev == null) return '<span class="flat">—</span>';
-    const diff = cur - prev;
-    const pct = prev !== 0 ? (diff / Math.abs(prev)) * 100 : (cur !== 0 ? 100 : 0);
-    if (diff === 0) return '<span class="flat">持平</span>';
-    const cls = diff > 0 ? "up" : "down";
-    const arrow = diff > 0 ? "▲" : "▼";
-    const pctStr = (prev !== 0) ? ` (${diff > 0 ? "+" : ""}${pct.toFixed(1)}%)` : "";
-    return `<span class="${cls}">${arrow} ${diff > 0 ? "+" : "-"}${num.format(Math.abs(Math.round(diff)))}${pctStr}</span>`;
-  }
-
-  // ---------- render summary ----------
-  function renderSummary() {
-    const list = sortedEntries();
-    const latest = list[list.length - 1];
-    const prev = list[list.length - 2];
-    const setCard = (elId, deltaId, curVal, prevVal) => {
-      document.getElementById(elId).textContent = latest ? fmt(curVal) : "—";
-      document.getElementById(deltaId).innerHTML = latest ? deltaHtml(curVal, prev ? prevVal : null) : "";
-    };
-    if (latest) {
-      const lt = computeTotals(latest);
-      const pt = prev ? computeTotals(prev) : null;
-      setCard("sumNet", "sumNetDelta", lt.netWorth, pt ? pt.netWorth : null);
-      setCard("sumBank", "sumBankDelta", lt.bankTotal, pt ? pt.bankTotal : null);
-      setCard("sumStock", "sumStockDelta", lt.stockTotal, pt ? pt.stockTotal : null);
-    } else {
-      ["sumNet", "sumBank", "sumStock"].forEach(id => document.getElementById(id).textContent = "—");
-      ["sumNetDelta", "sumBankDelta", "sumStockDelta"].forEach(id => document.getElementById(id).innerHTML = "");
-    }
-    // goal
-    const goal = Number(state.goal) || 0;
-    const net = latest ? computeTotals(latest).netWorth : 0;
-    const pct = goal > 0 ? (net / goal) * 100 : 0;
-    document.getElementById("goalPct").textContent = goal > 0 ? pct.toFixed(1) + "%" : "未設定";
-    document.getElementById("goalBar").style.width = Math.max(0, Math.min(100, pct)) + "%";
-  }
-
-  // ---------- render chart (inline SVG) ----------
-  const SERIES = [
-    { key: "net", label: "淨資產", color: "var(--net)", field: "netWorth" },
-    { key: "bank", label: "銀行存款", color: "var(--bank)", field: "bankTotal" },
-    { key: "stock", label: "股票總值", color: "var(--stock)", field: "stockTotal" },
-  ];
-  function renderChart() {
-    const holder = document.getElementById("chartHolder");
-    const list = sortedEntries();
-    holder.querySelectorAll("svg, .tooltip").forEach(n => n.remove());
-    const emptyEl = document.getElementById("chartEmpty");
-    if (list.length < 2) { emptyEl.style.display = ""; return; }
-    emptyEl.style.display = "none";
-
-    const data = list.map(e => Object.assign({ date: e.date }, computeTotals(e)));
-    const W = 860, H = 340, pad = { top: 16, right: 18, bottom: 46, left: 78 };
-    const plotW = W - pad.left - pad.right;
-    const plotH = H - pad.top - pad.bottom;
-
-    const times = data.map(d => new Date(d.date + "T00:00:00").getTime());
-    const tMin = Math.min(...times), tMax = Math.max(...times);
-    const visible = SERIES.filter(s => !hiddenSeries.has(s.key));
-    let maxVal = 0;
-    data.forEach(d => visible.forEach(s => { if (d[s.field] > maxVal) maxVal = d[s.field]; }));
-    if (maxVal <= 0) maxVal = 1;
-    // nice ceiling
-    const pow = Math.pow(10, Math.floor(Math.log10(maxVal)));
-    const niceMax = Math.ceil(maxVal / pow) * pow;
-
-    const xOf = (t) => tMax === tMin ? pad.left + plotW / 2 : pad.left + ((t - tMin) / (tMax - tMin)) * plotW;
-    const yOf = (v) => pad.top + (1 - v / niceMax) * plotH;
-
-    const svgNS = "http://www.w3.org/2000/svg";
-    const svg = document.createElementNS(svgNS, "svg");
-    svg.setAttribute("class", "chart");
-    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
-    svg.setAttribute("preserveAspectRatio", "xMidYMid meet");
-    const mk = (tag, attrs) => { const el = document.createElementNS(svgNS, tag); for (const k in attrs) el.setAttribute(k, attrs[k]); return el; };
-
-    // horizontal gridlines + y labels
-    const steps = 4;
-    for (let i = 0; i <= steps; i++) {
-      const v = (niceMax / steps) * i;
-      const y = yOf(v);
-      svg.appendChild(mk("line", { x1: pad.left, y1: y, x2: pad.left + plotW, y2: y, stroke: "var(--border)", "stroke-width": 1 }));
-      const lbl = mk("text", { x: pad.left - 8, y: y + 4, "text-anchor": "end", "font-size": 11, fill: "var(--text-muted)" });
-      lbl.textContent = shortMoney(v);
-      svg.appendChild(lbl);
-    }
-    // x labels (up to 6)
-    const maxLabels = 6;
-    const stepIdx = Math.max(1, Math.ceil(data.length / maxLabels));
-    data.forEach((d, i) => {
-      if (i % stepIdx !== 0 && i !== data.length - 1) return;
-      const x = xOf(times[i]);
-      const anchor = i === 0 ? "start" : (i === data.length - 1 ? "end" : "middle");
-      const lbl = mk("text", { x: x, y: H - pad.bottom + 20, "text-anchor": anchor, "font-size": 11, fill: "var(--text-muted)" });
-      lbl.textContent = d.date.slice(2);
-      svg.appendChild(lbl);
-    });
-
-    // series lines + points
-    visible.forEach(s => {
-      const pts = data.map((d, i) => `${xOf(times[i])},${yOf(d[s.field])}`).join(" ");
-      svg.appendChild(mk("polyline", { points: pts, fill: "none", stroke: s.color, "stroke-width": 2.5, "stroke-linejoin": "round", "stroke-linecap": "round" }));
-    });
-
-    // tooltip
-    const tip = document.createElement("div");
-    tip.className = "tooltip";
-    holder.appendChild(tip);
-
-    // interactive points (draw on top so all visible)
-    visible.forEach(s => {
-      data.forEach((d, i) => {
-        const cx = xOf(times[i]), cy = yOf(d[s.field]);
-        const c = mk("circle", { cx: cx, cy: cy, r: 4, fill: "var(--surface)", stroke: s.color, "stroke-width": 2, style: "cursor:pointer" });
-        c.addEventListener("mouseenter", () => {
-          c.setAttribute("r", 6);
-          tip.innerHTML = `<div class="tt-date">${d.date}</div>` +
-            SERIES.map(ss => `<div class="tt-row"><span style="color:${ss.color}">${ss.label}</span><span class="num">${fmt(d[ss.field])}</span></div>`).join("");
-          const hb = holder.getBoundingClientRect();
-          const scale = hb.width / W;
-          let left = cx * scale + 12;
-          if (left + 190 > hb.width) left = cx * scale - 190;
-          tip.style.left = Math.max(4, left) + "px";
-          tip.style.top = (cy * scale - 10) + "px";
-          tip.style.opacity = "1";
-        });
-        c.addEventListener("mouseleave", () => { c.setAttribute("r", 4); tip.style.opacity = "0"; });
-        svg.appendChild(c);
-      });
-    });
-
-    holder.appendChild(svg);
-  }
-  function shortMoney(v) {
-    if (v >= 1e8) return (v / 1e8).toFixed(v % 1e8 ? 1 : 0) + "億";
-    if (v >= 1e4) return (v / 1e4).toFixed(v % 1e4 ? 1 : 0) + "萬";
-    return num.format(Math.round(v));
-  }
-  function renderLegend() {
-    document.querySelectorAll("#legend button").forEach(btn => {
-      btn.classList.toggle("off", hiddenSeries.has(btn.dataset.series));
-    });
-  }
-
-  // ---------- render history ----------
-  function renderHistory() {
-    const tbody = document.getElementById("historyBody");
-    const emptyEl = document.getElementById("historyEmpty");
-    tbody.innerHTML = "";
-    const asc = sortedEntries();
-    if (asc.length === 0) { emptyEl.style.display = ""; return; }
-    emptyEl.style.display = "none";
-
-    // newest first for display; delta compares to chronologically previous
-    const totalsByIndex = asc.map(computeTotals);
-    const desc = [...asc].reverse();
-    desc.forEach((entry) => {
-      const idxAsc = asc.indexOf(entry);
-      const t = totalsByIndex[idxAsc];
-      const prevT = idxAsc > 0 ? totalsByIndex[idxAsc - 1] : null;
-
-      const tr = document.createElement("tr");
-      tr.className = "main";
-      tr.innerHTML =
-        `<td><span class="row-toggle" data-id="${entry.id}"><span class="caret">▶</span>${entry.date}</span></td>` +
-        `<td class="num">${fmt(t.bankTotal)}</td>` +
-        `<td class="num">${fmt(t.stockTotal)}</td>` +
-        `<td class="num" style="font-weight:600">${fmt(t.netWorth)}</td>` +
-        `<td class="num hide-sm">${deltaHtml(t.netWorth, prevT ? prevT.netWorth : null)}</td>` +
-        `<td class="row-actions"><button class="link-btn" data-edit="${entry.id}">編輯</button>` +
-        `<button class="link-btn danger" data-del="${entry.id}">刪除</button></td>`;
-      tbody.appendChild(tr);
-
-      const detail = document.createElement("tr");
-      detail.className = "detail-row";
-      detail.hidden = true;
-      detail.dataset.detail = entry.id;
-      const bankList = (entry.banks || []).length
-        ? entry.banks.map(b => `<li><span>${escapeHtml(b.name || "（未命名）")}</span><span class="num">${fmt(b.amount)}</span></li>`).join("")
-        : '<li><span class="flat">無</span></li>';
-      const stockList = (entry.stocks || []).length
-        ? entry.stocks.map(s => `<li><span>${escapeHtml(s.name || "（未命名）")}</span><span class="num">${fmt(s.amount)}</span></li>`).join("")
-        : '<li><span class="flat">無</span></li>';
-      detail.innerHTML = `<td colspan="6"><div class="detail-wrap">` +
-        `<div><h4>🏦 銀行帳戶</h4><ul>${bankList}</ul></div>` +
-        `<div><h4>📊 股票持股</h4><ul>${stockList}</ul></div>` +
-        (entry.note ? `<div class="detail-note">📝 ${escapeHtml(entry.note)}</div>` : "") +
-        `</div></td>`;
-      tbody.appendChild(detail);
-    });
-  }
-  function escapeHtml(s) {
-    return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  }
-
-  function renderAll() {
-    renderSummary();
-    renderLegend();
-    renderChart();
-    renderHistory();
-  }
-
-  // ---------- form (dynamic rows) ----------
-  function addRow(container, item) {
-    const row = document.createElement("div");
-    row.className = "line-row";
-    row.innerHTML =
-      `<input type="text" class="li-name" placeholder="名稱" value="${item ? escapeHtml(item.name || "") : ""}">` +
-      `<input type="number" class="li-amount" placeholder="金額" min="0" step="1" value="${item && item.amount != null ? item.amount : ""}">` +
-      `<button type="button" class="icon-btn" title="刪除此列">✕</button>`;
-    row.querySelector(".icon-btn").addEventListener("click", () => { row.remove(); recalcForm(); });
-    row.querySelectorAll("input").forEach(inp => inp.addEventListener("input", recalcForm));
-    container.appendChild(row);
-  }
-  function collectRows(container) {
-    return [...container.querySelectorAll(".line-row")].map(r => ({
-      name: r.querySelector(".li-name").value.trim(),
-      amount: Number(r.querySelector(".li-amount").value) || 0,
-    })).filter(x => x.name !== "" || x.amount !== 0);
-  }
-  function recalcForm() {
-    const bank = sum(collectRows(document.getElementById("bankRows")));
-    const stock = sum(collectRows(document.getElementById("stockRows")));
-    document.getElementById("bankSubtotal").textContent = fmt(bank);
-    document.getElementById("stockSubtotal").textContent = fmt(stock);
-    document.getElementById("formNet").textContent = fmt(bank + stock);
-  }
-  function resetForm() {
-    editingId = null;
-    document.getElementById("dateInput").value = todayStr();
-    document.getElementById("bankRows").innerHTML = "";
-    document.getElementById("stockRows").innerHTML = "";
-    document.getElementById("noteInput").value = "";
-    addRow(document.getElementById("bankRows"));
-    addRow(document.getElementById("stockRows"));
-    document.getElementById("saveBtn").textContent = "儲存紀錄";
-    document.getElementById("editingBadge").hidden = true;
-    document.getElementById("cancelEditBtn").hidden = true;
-    recalcForm();
-  }
-  function loadIntoForm(entry) {
-    editingId = entry.id;
-    document.getElementById("dateInput").value = entry.date;
-    const bankC = document.getElementById("bankRows");
-    const stockC = document.getElementById("stockRows");
-    bankC.innerHTML = ""; stockC.innerHTML = "";
-    (entry.banks && entry.banks.length ? entry.banks : [null]).forEach(b => addRow(bankC, b));
-    (entry.stocks && entry.stocks.length ? entry.stocks : [null]).forEach(s => addRow(stockC, s));
-    document.getElementById("noteInput").value = entry.note || "";
-    document.getElementById("saveBtn").textContent = "更新紀錄";
-    document.getElementById("editingBadge").hidden = false;
-    document.getElementById("cancelEditBtn").hidden = false;
-    recalcForm();
-    document.querySelector(".form-card").scrollIntoView({ behavior: "smooth", block: "start" });
-  }
-  function saveEntry() {
-    const date = document.getElementById("dateInput").value;
-    if (!date) { showToast("⚠️ 請選擇紀錄日期"); return; }
-    const banks = collectRows(document.getElementById("bankRows"));
-    const stocks = collectRows(document.getElementById("stockRows"));
-    if (banks.length === 0 && stocks.length === 0) { showToast("⚠️ 請至少填入一筆金額"); return; }
-    const note = document.getElementById("noteInput").value.trim();
-
-    if (editingId) {
-      const e = state.entries.find(x => x.id === editingId);
-      if (e) { e.date = date; e.banks = banks; e.stocks = stocks; e.note = note; }
-      showToast("✅ 已更新紀錄");
-    } else {
-      state.entries.push({ id: uid(), date, banks, stocks, note });
-      showToast("✅ 已新增紀錄");
-    }
-    save();
-    resetForm();
-    renderAll();
-  }
-
-  // ---------- modal / toast ----------
-  let modalResolve = null;
-  function confirmModal(msg) {
-    return new Promise(resolve => {
-      modalResolve = resolve;
-      document.getElementById("modalMsg").textContent = msg;
-      document.getElementById("overlay").classList.add("show");
-    });
-  }
-  function closeModal(result) {
-    document.getElementById("overlay").classList.remove("show");
-    if (modalResolve) { modalResolve(result); modalResolve = null; }
-  }
-  let toastTimer = null;
-  function showToast(msg) {
-    const t = document.getElementById("toast");
-    t.textContent = msg;
-    t.classList.add("show");
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => t.classList.remove("show"), 2200);
-  }
-
-  // ---------- export / import ----------
-  function download(filename, text, mime) {
-    const blob = new Blob([text], { type: mime });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url; a.download = filename;
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  }
-  function exportJson() {
-    download(`資產紀錄_${todayStr()}.json`, JSON.stringify(state, null, 2), "application/json");
-    showToast("⬇ 已匯出 JSON 備份");
-  }
-  function exportCsv() {
-    const rows = [["日期", "銀行存款", "股票總值", "淨資產", "備註"]];
-    sortedEntries().forEach(e => {
-      const t = computeTotals(e);
-      rows.push([e.date, t.bankTotal, t.stockTotal, t.netWorth, (e.note || "").replace(/"/g, '""')]);
-    });
-    const csv = "﻿" + rows.map(r => r.map(c => `"${c}"`).join(",")).join("\r\n");
-    download(`資產紀錄_${todayStr()}.csv`, csv, "text/csv;charset=utf-8");
-    showToast("⬇ 已匯出 CSV");
-  }
-  function importJson(file) {
-    const reader = new FileReader();
-    reader.onload = async () => {
-      try {
-        const data = JSON.parse(reader.result);
-        if (!data || !Array.isArray(data.entries)) throw new Error("格式不符");
-        const ok = await confirmModal(`確定匯入嗎？將以檔案中的 ${data.entries.length} 筆紀錄「覆蓋」目前所有資料。`);
-        if (!ok) return;
-        state = Object.assign(defaultState(), data);
-        save();
-        document.getElementById("goalInput").value = state.goal || "";
-        resetForm();
-        renderAll();
-        showToast("✅ 已匯入並還原資料");
-      } catch (e) {
-        showToast("❌ 匯入失敗：檔案格式不正確");
-      }
-    };
-    reader.readAsText(file);
-  }
-
-  // ---------- 本月戰報（可分享卡片，純 canvas 繪製） ----------
-  let reportCanvas = null;
-  const CN = "'PingFang TC','Microsoft JhengHei','Heiti TC','Noto Sans TC',system-ui,sans-serif";
-
-  function rrect(ctx, x, y, w, h, r) {
-    if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); return; }
-    ctx.beginPath();
-    ctx.moveTo(x + r, y);
-    ctx.arcTo(x + w, y, x + w, y + h, r);
-    ctx.arcTo(x + w, y + h, x, y + h, r);
-    ctx.arcTo(x, y + h, x, y, r);
-    ctx.arcTo(x, y, x + w, y, r);
-    ctx.closePath();
-  }
-  function periodLabel(d) {
-    const p = String(d).split("-");
-    return p.length >= 2 ? `${p[0]} 年 ${parseInt(p[1], 10)} 月` : d;
-  }
-
-  function buildReportCanvas() {
-    const list = sortedEntries();
-    const latest = list[list.length - 1];
-    const prev = list[list.length - 2];
-    const lt = computeTotals(latest);
-    const pt = prev ? computeTotals(prev) : null;
-
-    const W = 1080, H = 1350, pad = 80;
-    const cv = document.createElement("canvas");
-    cv.width = W; cv.height = H;
-    const ctx = cv.getContext("2d");
-    const C = { text: "#f1f5f9", muted: "#9aa6c0", net: "#a5b4fc", bank: "#5cc8ff",
-                stock: "#fbbf24", up: "#4ade80", down: "#f87171",
-                panel: "rgba(255,255,255,0.06)", line: "rgba(255,255,255,0.12)" };
-
-    // 背景漸層 + 頂部光暈
-    const g = ctx.createLinearGradient(0, 0, W, H);
-    g.addColorStop(0, "#0f1836"); g.addColorStop(1, "#322a74");
-    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-    const rg = ctx.createRadialGradient(W * 0.5, -140, 60, W * 0.5, 0, 720);
-    rg.addColorStop(0, "rgba(129,140,248,0.28)"); rg.addColorStop(1, "rgba(129,140,248,0)");
-    ctx.fillStyle = rg; ctx.fillRect(0, 0, W, 320);
-    ctx.textBaseline = "alphabetic";
-
-    // 頂列：品牌 + 期間
-    ctx.textAlign = "left";
-    ctx.fillStyle = C.text; ctx.font = `700 42px ${CN}`;
-    ctx.fillText("📈 錢途", pad, 120);
-    ctx.fillStyle = C.muted; ctx.font = `600 30px ${CN}`;
-    ctx.fillText("MoneyTrack", pad + ctx.measureText("📈 錢途 ").width + 90, 120);
-    ctx.textAlign = "right";
-    ctx.fillStyle = C.net; ctx.font = `700 36px ${CN}`;
-    ctx.fillText("本月戰報", W - pad, 106);
-    ctx.fillStyle = C.muted; ctx.font = `500 27px ${CN}`;
-    ctx.fillText(periodLabel(latest.date), W - pad, 150);
-    ctx.strokeStyle = C.line; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(pad, 188); ctx.lineTo(W - pad, 188); ctx.stroke();
-
-    // 主角：淨資產
-    ctx.textAlign = "left";
-    ctx.fillStyle = C.muted; ctx.font = `600 34px ${CN}`;
-    ctx.fillText("淨資產", pad, 288);
-    const netStr = fmt(lt.netWorth);
-    let heroSize = 120;
-    ctx.font = `800 ${heroSize}px ${CN}`;
-    while (ctx.measureText(netStr).width > (W - pad * 2) && heroSize > 56) {
-      heroSize -= 4; ctx.font = `800 ${heroSize}px ${CN}`;
-    }
-    ctx.fillStyle = C.text;
-    let y = 320 + heroSize;
-    ctx.fillText(netStr, pad, y);
-
-    // 較上期 chip
-    y += 74;
-    if (pt) {
-      const diff = lt.netWorth - pt.netWorth;
-      const pct = pt.netWorth !== 0 ? (diff / Math.abs(pt.netWorth)) * 100 : 0;
-      const col = diff > 0 ? C.up : (diff < 0 ? C.down : C.muted);
-      const arrow = diff > 0 ? "▲" : (diff < 0 ? "▼" : "•");
-      const txt = `較上期 ${arrow} ${diff >= 0 ? "+" : "-"}${num.format(Math.abs(Math.round(diff)))}`
-        + (pt.netWorth !== 0 ? ` (${diff >= 0 ? "+" : ""}${pct.toFixed(1)}%)` : "");
-      ctx.font = `700 32px ${CN}`;
-      const tw = ctx.measureText(txt).width, chipH = 62;
-      ctx.fillStyle = diff > 0 ? "rgba(74,222,128,0.16)" : (diff < 0 ? "rgba(248,113,113,0.16)" : C.panel);
-      rrect(ctx, pad, y - 44, tw + 56, chipH, 31); ctx.fill();
-      ctx.fillStyle = col; ctx.textAlign = "left";
-      ctx.fillText(txt, pad + 28, y);
-    } else {
-      ctx.fillStyle = C.muted; ctx.font = `600 30px ${CN}`;
-      ctx.fillText("✨ 首筆紀錄，成長從這裡開始", pad, y);
-    }
-    y += 44;
-
-    // 兩張子面板：銀行 / 股票
-    y += 58;
-    const gap = 30, panelW = (W - pad * 2 - gap) / 2, panelH = 152;
-    const drawPanel = (px, label, amount, color) => {
-      ctx.fillStyle = C.panel; rrect(ctx, px, y, panelW, panelH, 26); ctx.fill();
-      ctx.textAlign = "left"; ctx.fillStyle = C.muted; ctx.font = `600 30px ${CN}`;
-      ctx.fillText(label, px + 36, y + 58);
-      let s = 48; const amtStr = fmt(amount);
-      ctx.font = `800 ${s}px ${CN}`;
-      while (ctx.measureText(amtStr).width > panelW - 64 && s > 26) { s -= 3; ctx.font = `800 ${s}px ${CN}`; }
-      ctx.fillStyle = color; ctx.fillText(amtStr, px + 36, y + 116);
-    };
-    drawPanel(pad, "🏦 銀行存款", lt.bankTotal, C.bank);
-    drawPanel(pad + panelW + gap, "📊 股票總值", lt.stockTotal, C.stock);
-    y += panelH + 66;
-
-    // 目標達成率
-    const goal = Number(state.goal) || 0;
-    const pctGoal = goal > 0 ? (lt.netWorth / goal) * 100 : 0;
-    ctx.textAlign = "left"; ctx.fillStyle = C.muted; ctx.font = `600 30px ${CN}`;
-    ctx.fillText("目標達成率", pad, y);
-    ctx.textAlign = "right"; ctx.fillStyle = C.net; ctx.font = `800 38px ${CN}`;
-    ctx.fillText(goal > 0 ? pctGoal.toFixed(1) + "%" : "未設定", W - pad, y + 2);
-    y += 30;
-    const barW = W - pad * 2, barH = 26;
-    ctx.fillStyle = "rgba(255,255,255,0.10)"; rrect(ctx, pad, y, barW, barH, 13); ctx.fill();
-    if (goal > 0) {
-      const fillW = Math.max(barH, barW * Math.min(1, pctGoal / 100));
-      const bg = ctx.createLinearGradient(pad, 0, pad + barW, 0);
-      bg.addColorStop(0, C.bank); bg.addColorStop(1, C.net);
-      ctx.fillStyle = bg; rrect(ctx, pad, y, fillW, barH, 13); ctx.fill();
-    }
-    y += barH + 34;
-    if (goal > 0) {
-      ctx.textAlign = "left"; ctx.fillStyle = C.muted; ctx.font = `500 26px ${CN}`;
-      ctx.fillText(`目標 ${fmt(goal)}`, pad, y);
-    }
-
-    // 淨資產走勢 sparkline
-    y += 62;
-    ctx.textAlign = "left"; ctx.fillStyle = C.muted; ctx.font = `600 28px ${CN}`;
-    ctx.fillText(`淨資產走勢（${list.length} 期）`, pad, y);
-    y += 22;
-    const sx = pad, sy = y, sw = W - pad * 2, sh = 150;
-    if (list.length >= 2) {
-      const nets = list.map(e => computeTotals(e).netWorth);
-      const mn = Math.min(...nets), mx = Math.max(...nets), range = (mx - mn) || 1;
-      const X = (i) => sx + sw * (i / (list.length - 1));
-      const Y = (v) => sy + sh - 12 - ((v - mn) / range) * (sh - 30);
-      ctx.beginPath(); ctx.moveTo(X(0), Y(nets[0]));
-      for (let i = 1; i < nets.length; i++) ctx.lineTo(X(i), Y(nets[i]));
-      ctx.lineTo(X(nets.length - 1), sy + sh); ctx.lineTo(X(0), sy + sh); ctx.closePath();
-      const ag = ctx.createLinearGradient(0, sy, 0, sy + sh);
-      ag.addColorStop(0, "rgba(165,180,252,0.38)"); ag.addColorStop(1, "rgba(165,180,252,0)");
-      ctx.fillStyle = ag; ctx.fill();
-      ctx.beginPath(); ctx.moveTo(X(0), Y(nets[0]));
-      for (let i = 1; i < nets.length; i++) ctx.lineTo(X(i), Y(nets[i]));
-      ctx.strokeStyle = C.net; ctx.lineWidth = 4; ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.stroke();
-      const lx = X(nets.length - 1), ly = Y(nets[nets.length - 1]);
-      ctx.fillStyle = C.net; ctx.beginPath(); ctx.arc(lx, ly, 9, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = "#0f1836"; ctx.beginPath(); ctx.arc(lx, ly, 4, 0, Math.PI * 2); ctx.fill();
-    } else {
-      ctx.fillStyle = C.muted; ctx.font = `500 26px ${CN}`;
-      ctx.fillText("需 2 筆以上紀錄才有走勢圖", pad, sy + 64);
-    }
-
-    // 頁尾 slogan
-    ctx.textAlign = "center";
-    ctx.fillStyle = C.text; ctx.font = `700 32px ${CN}`;
-    ctx.fillText("追蹤你的錢途", W / 2, H - 122);
-    ctx.fillStyle = C.muted; ctx.font = `500 24px ${CN}`;
-    ctx.fillText("See where your money is going.", W / 2, H - 84);
-    ctx.fillStyle = "rgba(255,255,255,0.38)"; ctx.font = `500 22px ${CN}`;
-    ctx.fillText(`由 錢途 MoneyTrack 產生 · ${todayStr()}`, W / 2, H - 46);
-
-    return cv;
-  }
-
-  function openReport() {
-    const list = sortedEntries();
-    if (list.length === 0) { showToast("⚠️ 尚無紀錄，先新增一筆再產生戰報"); return; }
-    reportCanvas = buildReportCanvas();
-    const preview = document.getElementById("reportPreview");
-    preview.innerHTML = "";
-    preview.appendChild(reportCanvas);
-    document.getElementById("reportOverlay").classList.add("show");
-  }
-  function closeReport() { document.getElementById("reportOverlay").classList.remove("show"); }
-  function downloadReport() {
-    if (!reportCanvas) return;
-    const latest = sortedEntries().slice(-1)[0];
-    const name = `錢途戰報_${latest ? latest.date : todayStr()}.png`;
-    reportCanvas.toBlob((blob) => {
-      if (!blob) { showToast("❌ 產生圖片失敗"); return; }
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url; a.download = name;
-      document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-      showToast("⬇ 已下載本月戰報");
-    }, "image/png");
-  }
-
-  // ---------- theme ----------
-  function applyTheme(theme) {
-    if (theme === "light" || theme === "dark") document.documentElement.setAttribute("data-theme", theme);
-    else document.documentElement.removeAttribute("data-theme");
-    const isDark = theme === "dark" || (theme !== "light" && window.matchMedia("(prefers-color-scheme: dark)").matches);
-    document.getElementById("themeBtn").textContent = isDark ? "☀️ 淺色" : "🌙 深色";
-  }
-  function getStoredTheme() { try { return localStorage.getItem(THEME_KEY) || "system"; } catch (e) { return "system"; } }
-  function toggleTheme() {
-    const cur = getStoredTheme();
-    const isDark = cur === "dark" || (cur !== "light" && window.matchMedia("(prefers-color-scheme: dark)").matches);
-    const next = isDark ? "light" : "dark";
-    try { localStorage.setItem(THEME_KEY, next); } catch (e) {}
-    applyTheme(next);
-    renderChart();
-  }
-
-  // ---------- events ----------
-  function bindEvents() {
-    document.getElementById("addBank").addEventListener("click", () => addRow(document.getElementById("bankRows")));
-    document.getElementById("addStock").addEventListener("click", () => addRow(document.getElementById("stockRows")));
-    document.getElementById("saveBtn").addEventListener("click", saveEntry);
-    document.getElementById("cancelEditBtn").addEventListener("click", resetForm);
-
-    document.getElementById("goalInput").addEventListener("change", (e) => {
-      state.goal = Number(e.target.value) || 0;
-      save(); renderSummary();
-    });
-
-    // history: toggle detail / edit / delete (event delegation)
-    document.getElementById("historyBody").addEventListener("click", async (e) => {
-      const toggle = e.target.closest(".row-toggle");
-      if (toggle) {
-        const id = toggle.dataset.id;
-        const detail = document.querySelector(`[data-detail="${id}"]`);
-        if (detail) { detail.hidden = !detail.hidden; toggle.classList.toggle("open", !detail.hidden); }
-        return;
-      }
-      const editBtn = e.target.closest("[data-edit]");
-      if (editBtn) {
-        const entry = state.entries.find(x => x.id === editBtn.dataset.edit);
-        if (entry) loadIntoForm(entry);
-        return;
-      }
-      const delBtn = e.target.closest("[data-del]");
-      if (delBtn) {
-        const entry = state.entries.find(x => x.id === delBtn.dataset.del);
-        if (!entry) return;
-        const ok = await confirmModal(`確定刪除 ${entry.date} 的紀錄嗎？此動作無法復原。`);
-        if (!ok) return;
-        state.entries = state.entries.filter(x => x.id !== delBtn.dataset.del);
-        if (editingId === delBtn.dataset.del) resetForm();
-        save(); renderAll();
-        showToast("🗑️ 已刪除紀錄");
-      }
-    });
-
-    // legend toggle
-    document.getElementById("legend").addEventListener("click", (e) => {
-      const btn = e.target.closest("button");
-      if (!btn) return;
-      const key = btn.dataset.series;
-      if (hiddenSeries.has(key)) hiddenSeries.delete(key); else hiddenSeries.add(key);
-      renderLegend(); renderChart();
-    });
-
-    // data manage
-    document.getElementById("exportJson").addEventListener("click", exportJson);
-    document.getElementById("exportCsv").addEventListener("click", exportCsv);
-    document.getElementById("importBtn").addEventListener("click", () => document.getElementById("importFile").click());
-    document.getElementById("importFile").addEventListener("change", (e) => {
-      if (e.target.files[0]) importJson(e.target.files[0]);
-      e.target.value = "";
-    });
-
-    // 本月戰報
-    document.getElementById("reportBtn").addEventListener("click", openReport);
-    document.getElementById("reportClose").addEventListener("click", closeReport);
-    document.getElementById("reportDownload").addEventListener("click", downloadReport);
-    document.getElementById("reportOverlay").addEventListener("click", (e) => { if (e.target.id === "reportOverlay") closeReport(); });
-
-    // modal
-    document.getElementById("modalOk").addEventListener("click", () => closeModal(true));
-    document.getElementById("modalCancel").addEventListener("click", () => closeModal(false));
-    document.getElementById("overlay").addEventListener("click", (e) => { if (e.target.id === "overlay") closeModal(false); });
-
-    // theme
-    document.getElementById("themeBtn").addEventListener("click", toggleTheme);
-    window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
-      if (getStoredTheme() === "system") { applyTheme("system"); renderChart(); }
-    });
-    window.addEventListener("resize", () => { /* svg scales via viewBox */ });
-  }
-
-  // ---------- init ----------
-  function init() {
-    applyTheme(getStoredTheme());
-    state = load();
-    document.getElementById("goalInput").value = state.goal || "";
-    bindEvents();
-    resetForm();
-    renderAll();
-  }
-  init();
-})();
-</script>
+<script src="src/js/core.js"></script>
+<script src="src/js/chart.js"></script>
+<script src="src/js/report.js"></script>
+<script src="src/js/tiers.js"></script>
+<script src="src/js/app.js"></script>
 </body>
 </html>

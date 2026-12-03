@@ -1,0 +1,139 @@
+/* Asset Tiers Page (資產階層分級表) */
+.tier-toolbar {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; flex-wrap: wrap; margin-bottom: 16px;
+}
+.mode-switch {
+  display: inline-flex; gap: 4px; padding: 3px; border-radius: 11px;
+  background: var(--surface); border: 1px solid var(--border);
+}
+.mode-btn {
+  border: 0; background: transparent; color: var(--text-muted);
+  padding: 7px 13px; border-radius: 8px; font-size: 13px; font-weight: 600;
+  cursor: pointer; font-family: inherit; transition: background .15s, color .15s;
+}
+.mode-btn:hover { color: var(--text); }
+.mode-btn.active { background: var(--primary-weak); color: var(--primary); }
+
+.tier-hero { padding: 22px; overflow: hidden; }
+.tier-hero-top {
+  display: flex; justify-content: space-between; align-items: center;
+  gap: 10px; flex-wrap: wrap; margin-bottom: 16px;
+}
+.source-tag {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 12px; color: var(--text-muted);
+  background: var(--surface-2); border: 1px solid var(--border);
+  padding: 4px 10px; border-radius: 999px;
+}
+.source-tag.sim { color: var(--stock); border-color: var(--stock); }
+.tier-hero-grid {
+  display: grid; grid-template-columns: 1.15fr 1fr; gap: 24px; align-items: center;
+}
+.tier-identity { display: flex; align-items: flex-start; gap: 16px; }
+.tier-emblem {
+  min-width: 64px; height: 64px; border-radius: 16px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 22px; font-weight: 800; letter-spacing: .5px;
+  color: #fff; flex-shrink: 0; box-shadow: var(--shadow);
+}
+.tier-name { font-size: 24px; font-weight: 800; line-height: 1.25; margin: 0; }
+.tier-range-sub { font-size: 13px; color: var(--text-muted); margin-top: 4px; }
+.tier-desc-hero { font-size: 13px; color: var(--text); margin-top: 8px; }
+.tier-net-display {
+  margin-top: 14px; display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap;
+}
+.tier-net-display .big-num { font-size: 28px; font-weight: 800; color: var(--net); }
+.tier-breakdown { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.mini-chip {
+  font-size: 12px; color: var(--text-muted); background: var(--surface-2);
+  border: 1px solid var(--border); border-radius: 8px; padding: 3px 9px;
+}
+.tier-progress-panel {
+  background: var(--surface-2); border: 1px solid var(--border);
+  border-radius: 12px; padding: 16px 18px;
+}
+.tier-next-head {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap;
+}
+.tier-next-label { font-size: 13px; font-weight: 600; color: var(--text); }
+.tier-next-pct { font-size: 15px; font-weight: 800; color: var(--primary); }
+.tier-gap-text { font-size: 13px; color: var(--text-muted); margin-top: 10px; }
+.tier-gap-text b { color: var(--text); }
+.tier-passive-hint {
+  font-size: 12px; color: var(--text-muted); margin-top: 8px;
+  padding-top: 8px; border-top: 1px dashed var(--border);
+}
+.tier-hero-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+
+.tier-sim-bar {
+  margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--border);
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+}
+.tier-sim-bar label { font-size: 13px; font-weight: 600; color: var(--text-muted); white-space: nowrap; }
+.tier-sim-bar input { max-width: 240px; padding: 7px 11px; font-size: 13px; }
+
+.tier-journey { padding: 16px 18px; }
+.journey-summary { font-size: 13px; color: var(--text-muted); margin-bottom: 12px; }
+.journey-summary b { color: var(--text); }
+.journey-steps { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.journey-node {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: var(--surface-2); border: 1px solid var(--border);
+  border-radius: 10px; padding: 6px 10px; font-size: 12px;
+}
+.journey-node.latest { border-color: var(--primary); background: var(--primary-weak); }
+.journey-arrow { color: var(--text-muted); font-size: 12px; }
+
+.tier-table-card { padding: 6px 4px; overflow-x: auto; }
+.tier-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.tier-table thead th {
+  text-align: left; font-size: 12px; color: var(--text-muted); font-weight: 600;
+  padding: 12px 14px; border-bottom: 1px solid var(--border); white-space: nowrap;
+}
+.tier-table thead th.col-status { text-align: right; }
+.tier-table tbody td {
+  padding: 13px 14px; border-bottom: 1px solid var(--border);
+  text-align: left; vertical-align: middle;
+}
+.tier-table tbody tr:last-child td { border-bottom: 0; }
+.tier-table tbody td.col-status { text-align: right; white-space: nowrap; }
+.tier-row { transition: background .15s; }
+.tier-row:hover { background: var(--surface-2); }
+.tier-row.is-passed td { opacity: .82; }
+.tier-row.is-current {
+  background: var(--primary-weak);
+}
+.tier-row.is-current td:first-child {
+  box-shadow: inset 4px 0 0 var(--primary);
+}
+.tier-code-badge {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 40px; padding: 3px 8px; border-radius: 7px;
+  font-size: 12px; font-weight: 800; color: #fff; margin-right: 8px;
+  letter-spacing: .3px;
+}
+.tier-cell-title { display: inline-flex; align-items: center; font-weight: 700; white-space: nowrap; }
+.tier-cell-range { font-weight: 600; white-space: nowrap; }
+.tier-cell-desc { font-size: 13px; color: var(--text-muted); line-height: 1.45; }
+.tier-row.is-current .tier-cell-desc { color: var(--text); }
+.status-badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700;
+}
+.status-badge.current { background: var(--primary); color: #fff; }
+.status-badge.passed { color: var(--up); background: rgba(22, 163, 74, .12); }
+.status-badge.future { color: var(--text-muted); font-weight: 500; font-size: 12px; }
+.tier-sub-pct { display: block; font-size: 11px; color: var(--text-muted); margin-top: 3px; font-weight: 500; }
+
+.tier-note { padding: 16px 18px; font-size: 13px; color: var(--text-muted); }
+.tier-note ul { margin: 8px 0 0; padding-left: 18px; }
+.tier-note li { margin-bottom: 5px; }
+
+@media (max-width: 760px) {
+  .tier-hero-grid { grid-template-columns: 1fr; gap: 16px; }
+  .tier-emblem { min-width: 52px; height: 52px; font-size: 18px; }
+  .tier-name { font-size: 20px; }
+  .tier-net-display .big-num { font-size: 23px; }
+  .tier-table thead th.hide-tier-sm, .tier-table tbody td.hide-tier-sm { display: none; }
+}
