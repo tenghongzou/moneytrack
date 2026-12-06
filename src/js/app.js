@@ -87,11 +87,31 @@
   };
 
   // ---------- form (dynamic rows) ----------
+  function refreshNameSuggestions() {
+    const entries = MT.sortedEntries().reverse();
+    for (const [field, listId] of [["banks", "bankRows-names"], ["stocks", "stockRows-names"]]) {
+      const names = new Set();
+      for (const entry of entries) {
+        for (const item of entry[field] || []) {
+          const name = String(item.name ?? "").trim();
+          if (name) names.add(name);
+        }
+      }
+      const options = document.createDocumentFragment();
+      for (const name of names) {
+        const option = document.createElement("option");
+        option.value = name;
+        options.appendChild(option);
+      }
+      document.getElementById(listId).replaceChildren(options);
+    }
+  }
+
   function addRow(container, item) {
     const row = document.createElement("div");
     row.className = "line-row";
     row.innerHTML =
-      `<input type="text" class="li-name" placeholder="名稱" value="${item ? MT.escapeHtml(item.name || "") : ""}">` +
+      `<input type="text" class="li-name" placeholder="名稱" list="${container.id}-names" autocomplete="off" value="${item ? MT.escapeHtml(item.name || "") : ""}">` +
       `<input type="number" class="li-amount" placeholder="金額" min="0" step="1" value="${item && item.amount != null ? item.amount : ""}">` +
       `<button type="button" class="icon-btn" title="刪除此列">✕</button>`;
     row.querySelector(".icon-btn").addEventListener("click", () => { row.remove(); recalcForm(); });
@@ -116,6 +136,7 @@
 
   function resetForm() {
     MT.editingId = null;
+    refreshNameSuggestions();
     document.getElementById("dateInput").value = MT.todayStr();
     document.getElementById("bankRows").innerHTML = "";
     document.getElementById("stockRows").innerHTML = "";
@@ -260,6 +281,7 @@
         if (!ok) return;
         MT.state.entries = MT.state.entries.filter((x) => x.id !== delBtn.dataset.del);
         if (MT.editingId === delBtn.dataset.del) resetForm();
+        else refreshNameSuggestions();
         MT.saveState();
         MT.renderAll();
         MT.showToast("🗑️ 已刪除紀錄");
