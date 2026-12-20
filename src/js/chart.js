@@ -9,19 +9,30 @@
   ];
   MT.SERIES = SERIES;
 
+  const NARROW_W = 560;    // 容器窄於此寬度時改用手機版字級與邊距
+  let drawnWidth = 0;      // 上次繪製時的容器寬度，供 ResizeObserver 比對
+  let hideTip = () => {};  // 收起目前這張圖的準線與 tooltip
+
   MT.renderChart = function renderChart() {
     const holder = document.getElementById("chartHolder");
     const list = MT.sortedEntries();
     holder.querySelectorAll("svg, .tooltip").forEach((n) => n.remove());
+    hideTip = () => {};
+    drawnWidth = holder.clientWidth;
     const emptyEl = document.getElementById("chartEmpty");
     if (list.length < 2) {
       emptyEl.style.display = "";
       return;
     }
     emptyEl.style.display = "none";
+    if (!drawnWidth) return; // 頁面隱藏中，等切回來有寬度時再畫
 
     const data = list.map((e) => Object.assign({ date: e.date }, MT.computeTotals(e)));
-    const W = 860, H = 340, pad = { top: 16, right: 18, bottom: 46, left: 78 };
+    // 依容器實際寬度 1:1 繪製，文字大小不受縮放影響
+    const W = drawnWidth, narrow = W < NARROW_W;
+    const H = Math.max(240, Math.round(W * 340 / 860));
+    const fontSize = narrow ? 11 : 13;
+    const pad = narrow ? { top: 14, right: 10, bottom: 32, left: 52 } : { top: 18, right: 20, bottom: 50, left: 84 };
     const plotW = W - pad.left - pad.right;
     const plotH = H - pad.top - pad.bottom;
 
@@ -53,19 +64,36 @@
       const v = (niceMax / steps) * i;
       const y = yOf(v);
       svg.appendChild(mk("line", { x1: pad.left, y1: y, x2: pad.left + plotW, y2: y, stroke: "var(--border)", "stroke-width": 1 }));
-      const lbl = mk("text", { x: pad.left - 8, y: y + 4, "text-anchor": "end", "font-size": 11, fill: "var(--text-muted)" });
+      const lbl = mk("text", { x: pad.left - 8, y: y + 4, "text-anchor": "end", "font-size": fontSize, fill: "var(--text-muted)" });
       lbl.textContent = MT.shortMoney(v);
       svg.appendChild(lbl);
     }
 
-    const maxLabels = 6;
-    const stepIdx = Math.max(1, Math.ceil(data.length / maxLabels));
-    data.forEach((d, i) => {
-      if (i % stepIdx !== 0 && i !== data.length - 1) return;
-      const x = xOf(times[i]);
-      const anchor = i === 0 ? "start" : (i === data.length - 1 ? "end" : "middle");
-      const lbl = mk("text", { x: x, y: H - pad.bottom + 20, "text-anchor": anchor, "font-size": 11, fill: "var(--text-muted)" });
-      lbl.textContent = d.date.slice(2);
+    // 日期標籤：頭尾固定，中間等間隔取樣，會重疊的就略過；選放得下最多標籤的間隔
+    const labelW = fontSize * 4.8, labelGap = 10;
+    const maxLabels = Math.max(2, Math.min(6, Math.floor(plotW / (labelW + labelGap))));
+    const lastIdx = data.length - 1;
+    const pickLabels = (step) => {
+      const lastLeft = xOf(times[lastIdx]) - labelW;
+      const picked = [];
+      let prevRight = -Infinity;
+      for (let i = 0; i < lastIdx; i += step) {
+        const left = i === 0 ? xOf(times[i]) : xOf(times[i]) - labelW / 2;
+        if (left < prevRight + labelGap || left + labelW > lastLeft - labelGap) continue;
+        prevRight = left + labelW;
+        picked.push(i);
+      }
+      return [...picked, lastIdx];
+    };
+    let labelIdx = [];
+    for (let step = Math.max(1, Math.ceil(data.length / maxLabels)); step <= lastIdx; step++) {
+      const picked = pickLabels(step);
+      if (picked.length > labelIdx.length) labelIdx = picked;
+    }
+    labelIdx.forEach((i) => {
+      const anchor = i === lastIdx ? "end" : (i === 0 ? "start" : "middle");
+      const lbl = mk("text", { x: xOf(times[i]), y: H - pad.bottom + 20, "text-anchor": anchor, "font-size": fontSize, fill: "var(--text-muted)" });
+      lbl.textContent = data[i].date.slice(2);
       svg.appendChild(lbl);
     });
 
@@ -74,32 +102,73 @@
       svg.appendChild(mk("polyline", { points: pts, fill: "none", stroke: s.color, "stroke-width": 2.5, "stroke-linejoin": "round", "stroke-linecap": "round" }));
     });
 
-    const tip = document.createElement("div");
-    tip.className = "tooltip";
-    holder.appendChild(tip);
-
+    const dotR = narrow ? 3 : 4;
+    const xs = times.map(xOf);
     visible.forEach((s) => {
       data.forEach((d, i) => {
-        const cx = xOf(times[i]), cy = yOf(d[s.field]);
-        const c = mk("circle", { cx: cx, cy: cy, r: 4, fill: "var(--surface)", stroke: s.color, "stroke-width": 2, style: "cursor:pointer" });
-        c.addEventListener("mouseenter", () => {
-          c.setAttribute("r", 6);
-          tip.innerHTML = `<div class="tt-date">${d.date}</div>` +
-            SERIES.map((ss) => `<div class="tt-row"><span style="color:${ss.color}">${ss.label}</span><span class="num">${MT.fmt(d[ss.field])}</span></div>`).join("");
-          const hb = holder.getBoundingClientRect();
-          const scale = hb.width / W;
-          let left = cx * scale + 12;
-          if (left + 190 > hb.width) left = cx * scale - 190;
-          tip.style.left = Math.max(4, left) + "px";
-          tip.style.top = (cy * scale - 10) + "px";
-          tip.style.opacity = "1";
-        });
-        c.addEventListener("mouseleave", () => { c.setAttribute("r", 4); tip.style.opacity = "0"; });
-        svg.appendChild(c);
+        svg.appendChild(mk("circle", { cx: xs[i], cy: yOf(d[s.field]), r: dotR, fill: "var(--surface)", stroke: s.color, "stroke-width": 2 }));
       });
     });
 
+    if (visible.length) bindTooltip();
     holder.appendChild(svg);
+
+    // 準線、放大的資料點與 tooltip；感應層蓋住整個繪圖區，滑鼠與觸控共用
+    function bindTooltip() {
+      const tip = document.createElement("div");
+      tip.className = "tooltip";
+      holder.appendChild(tip);
+
+      const focus = mk("g", { visibility: "hidden" });
+      const guide = mk("line", { y1: pad.top, y2: pad.top + plotH, stroke: "var(--text-muted)", "stroke-width": 1, "stroke-dasharray": "4 3" });
+      focus.appendChild(guide);
+      const marks = visible.map((s) => {
+        const c = mk("circle", { r: dotR + 2, fill: "var(--surface)", stroke: s.color, "stroke-width": 2 });
+        focus.appendChild(c);
+        return c;
+      });
+      svg.appendChild(focus);
+
+      // 左右各多留一點，頭尾兩筆也好點
+      const hit = mk("rect", { class: "chart-hit", x: pad.left - 10, y: 0, width: plotW + 20, height: H - pad.bottom + 10, fill: "transparent" });
+      svg.appendChild(hit);
+
+      const show = (e) => {
+        const box = svg.getBoundingClientRect();
+        const px = (e.clientX - box.left) * (W / box.width);
+        let idx = 0;
+        xs.forEach((x, i) => { if (Math.abs(x - px) < Math.abs(xs[idx] - px)) idx = i; });
+        const d = data[idx], x = xs[idx];
+
+        guide.setAttribute("x1", x);
+        guide.setAttribute("x2", x);
+        const ys = visible.map((s) => yOf(d[s.field]));
+        marks.forEach((c, i) => { c.setAttribute("cx", x); c.setAttribute("cy", ys[i]); });
+        focus.setAttribute("visibility", "visible");
+
+        tip.innerHTML = `<div class="tt-date">${d.date}</div>` +
+          visible.map((s) => `<div class="tt-row"><span style="color:${s.color}">${s.label}</span><span class="num">${MT.fmt(d[s.field])}</span></div>`).join("");
+        // 優先放準線右側，放不下改左側；上下同時夾在圖表與可視範圍內
+        const tw = tip.offsetWidth, th = tip.offsetHeight;
+        let left = x + 12;
+        if (left + tw > W) left = x - 12 - tw;
+        const minTop = Math.max(0, 4 - box.top);
+        const maxTop = Math.min(H, window.innerHeight - box.top - 4) - th;
+        tip.style.left = Math.max(0, Math.min(W - tw, left)) + "px";
+        tip.style.top = Math.max(minTop, Math.min(maxTop, Math.min(...ys) - 10)) + "px";
+        tip.style.opacity = "1";
+      };
+      hideTip = () => {
+        focus.setAttribute("visibility", "hidden");
+        tip.style.opacity = "0";
+      };
+
+      hit.addEventListener("pointerdown", show);
+      hit.addEventListener("pointermove", show);
+      // 觸控放開後保留數值，點圖表以外的地方才收起；改成捲動頁面時（pointercancel）也收起
+      hit.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") hideTip(); });
+      hit.addEventListener("pointercancel", () => hideTip());
+    }
   };
 
   MT.renderLegend = function renderLegend() {
@@ -118,5 +187,18 @@
       MT.renderLegend();
       MT.renderChart();
     });
+
+    document.addEventListener("pointerdown", (e) => {
+      if (!e.target.closest(".chart-hit")) hideTip();
+    });
+
+    // 只比對寬度：重畫只會改變高度，不會再次觸發
+    const holder = document.getElementById("chartHolder");
+    const redraw = () => {
+      const w = holder.clientWidth;
+      if (w && w !== drawnWidth) MT.renderChart();
+    };
+    if (window.ResizeObserver) new ResizeObserver(() => requestAnimationFrame(redraw)).observe(holder);
+    else window.addEventListener("resize", redraw);
   };
 })();

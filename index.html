@@ -2,10 +2,11 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>錢途 MoneyTrack</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📈</text></svg>">
 <link rel="stylesheet" href="src/styles/base.css">
+<link rel="stylesheet" href="src/styles/form.css">
 <link rel="stylesheet" href="src/styles/tiers.css">
 </head>
 <body>
@@ -23,6 +24,12 @@
       <button class="theme-btn" id="themeBtn" type="button">🌙 深色</button>
     </div>
   </header>
+
+  <!-- 資料讀取異常警告（內容由 app.js 填入） -->
+  <div class="storage-alert" id="storageAlert" role="alert" hidden>
+    <p id="storageAlertMsg"></p>
+    <button class="btn btn-ghost btn-sm" id="downloadRaw" type="button">⬇ 下載原始資料</button>
+  </div>
 
   <!-- 資產總覽頁 -->
   <main class="page-view" id="page-overview">
@@ -78,9 +85,16 @@
           ✍️ 新增紀錄
           <span class="editing-badge" id="editingBadge" hidden>（編輯中）</span>
         </div>
-        <div class="field" style="max-width:220px;">
-          <label for="dateInput">紀錄日期</label>
-          <input type="date" id="dateInput">
+        <div class="draft-notice" id="draftNotice" role="status" hidden>
+          <span id="draftNoticeMsg"></span>
+          <button type="button" class="link-btn danger" id="discardDraft">捨棄草稿</button>
+        </div>
+        <div class="date-row">
+          <div class="field">
+            <label for="dateInput">紀錄日期</label>
+            <input type="date" id="dateInput">
+          </div>
+          <button type="button" class="add-line" id="fillLast" hidden>↺ 帶入上次紀錄</button>
         </div>
         <p class="merge-hint" id="mergeHint" hidden>ℹ️ 這一天已有紀錄，儲存後會合併成一筆；同名的帳戶或持股以這次輸入的金額為準。</p>
         <div class="form-grid">
@@ -92,7 +106,6 @@
             <div class="line-rows" id="bankRows"></div>
             <datalist id="bankRows-banks"></datalist>
             <datalist id="bankRows-names"></datalist>
-            <button type="button" class="add-line" id="fillLastBanks" hidden>↺ 帶入上次帳戶</button>
             <button type="button" class="add-line" id="addBank">＋ 新增銀行帳戶</button>
           </div>
           <div>
@@ -140,6 +153,7 @@
     <section>
       <div class="card manage-card">
         <strong style="font-size:13px;color:var(--text-muted)">資料管理</strong>
+        <span class="backup-status" id="backupStatus"></span>
         <div class="spacer"></div>
         <button class="btn btn-primary" id="reportBtn" type="button">📸 本月戰報</button>
         <button class="btn btn-ghost" id="exportJson" type="button">⬇ 匯出 JSON</button>

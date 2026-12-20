@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 const PUBLIC_FILES = [
   'index.html',
   'src/styles/base.css',
+  'src/styles/form.css',
   'src/styles/tiers.css',
   'src/js/banks.js',
   'src/js/core.js',

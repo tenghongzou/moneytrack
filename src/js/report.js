@@ -42,7 +42,7 @@
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
     const rg = ctx.createRadialGradient(W * 0.5, -140, 60, W * 0.5, 0, 720);
     rg.addColorStop(0, "rgba(129,140,248,0.28)"); rg.addColorStop(1, "rgba(129,140,248,0)");
-    ctx.fillStyle = rg; ctx.fillRect(0, 0, W, 320);
+    ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H);
     ctx.textBaseline = "alphabetic";
 
     ctx.textAlign = "left";

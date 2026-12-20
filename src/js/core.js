@@ -4,6 +4,9 @@
 
   const STORAGE_KEY = "personal-bank-log-v1";
   const BACKUP_KEY = "personal-bank-log-v1-before-merge";
+  const CORRUPT_KEY = "personal-bank-log-v1-corrupt";
+  const DRAFT_KEY = "personal-bank-log-draft";
+  const EXPORT_TIME_KEY = "personal-bank-log-last-export";
   const THEME_KEY = "personal-bank-log-theme";
   const CN = "'PingFang TC','Microsoft JhengHei','Heiti TC','Noto Sans TC',system-ui,sans-serif";
   const money = new Intl.NumberFormat("zh-TW", { style: "currency", currency: "TWD", maximumFractionDigits: 0 });
@@ -51,12 +54,31 @@
     return result;
   };
 
+  // 結構不符就丟例外，避免算到一半整頁壞掉
+  function checkItems(items) {
+    if (items == null) return [];
+    if (!Array.isArray(items) || items.some((x) => !x || typeof x !== "object")) throw new Error("格式不符");
+    return items;
+  }
+
   MT.normalizeState = function normalizeState(data) {
-    const entries = data.entries.map((e) => ({ ...e, banks: (e.banks || []).map(normalizeBank) }));
+    if (!data || !Array.isArray(data.entries)) throw new Error("格式不符");
+    const entries = data.entries.map((e) => {
+      if (!e || typeof e !== "object") throw new Error("格式不符");
+      return {
+        ...e,
+        // 日期會直接顯示在圖表與各頁面，先去除 HTML 特殊字元
+        date: String(e.date ?? "").replace(/[&<>"']/g, ""),
+        banks: checkItems(e.banks).map(normalizeBank),
+        stocks: checkItems(e.stocks),
+      };
+    });
     return Object.assign(defaultState(), data, { entries: MT.mergeEntriesByDate(entries) });
   };
 
   MT.STORAGE_KEY = STORAGE_KEY;
+  MT.DRAFT_KEY = DRAFT_KEY;
+  MT.EXPORT_TIME_KEY = EXPORT_TIME_KEY;
   MT.THEME_KEY = THEME_KEY;
   MT.CN = CN;
   MT.num = num;
@@ -69,28 +91,89 @@
   MT.currentPage = "overview";
 
   // ---------- persistence ----------
-  MT.loadState = function loadState() {
+  // 非關鍵資料（草稿、備份時間）用：儲存空間不可用時安靜略過
+  MT.readStore = function readStore(key) {
+    try { return localStorage.getItem(key); } catch (e) { return null; }
+  };
+  MT.writeStore = function writeStore(key, value) {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return defaultState();
+      if (value == null) localStorage.removeItem(key);
+      else localStorage.setItem(key, value);
+      return true;
+    } catch (e) {
+      return false;
+    }
+  };
+
+  // 讀不懂的原始資料：{ raw, saved（已另存）, downloaded（使用者已下載） }
+  MT.corruptData = null;
+  let readFailed = false;
+  let pendingMergeBackup = null;
+
+  // 內容相同就不重複存；已有另一份不同的原始資料時換下一個 key，避免蓋掉前一份
+  function keepCorruptRaw(raw) {
+    try {
+      let key = CORRUPT_KEY;
+      for (let i = 2; ; i++) {
+        const kept = localStorage.getItem(key);
+        if (kept === raw) return true;
+        if (kept === null) break;
+        key = `${CORRUPT_KEY}-${i}`;
+      }
+      localStorage.setItem(key, raw);
+      return true;
+    } catch (e) {
+      console.warn("另存原始資料失敗。", e);
+      return false;
+    }
+  }
+
+  MT.loadState = function loadState() {
+    MT.corruptData = null;
+    readFailed = false;
+    pendingMergeBackup = null;
+    let raw;
+    try {
+      raw = localStorage.getItem(STORAGE_KEY);
+    } catch (e) {
+      // 整個 localStorage 不可用（如隱私模式），不是資料損壞
+      console.warn("無法使用瀏覽器儲存空間。", e);
+      readFailed = true;
+      return defaultState();
+    }
+    if (!raw) return defaultState();
+    try {
       const data = JSON.parse(raw);
-      if (!data || !Array.isArray(data.entries)) return defaultState();
       const state = MT.normalizeState(data);
-      // 合併會捨棄同日同名的舊金額，先留一份合併前的原始資料
-      if (state.entries.length < data.entries.length) localStorage.setItem(BACKUP_KEY, raw);
+      // 合併會捨棄同日同名的舊金額，先留一份合併前的原始資料；寫不進去就等儲存前再試
+      if (state.entries.length < data.entries.length && !MT.writeStore(BACKUP_KEY, raw)) pendingMergeBackup = raw;
       return state;
     } catch (e) {
       console.warn("讀取資料失敗，改用空資料。", e);
+      MT.corruptData = { raw, saved: keepCorruptRaw(raw), downloaded: false };
       return defaultState();
     }
   };
 
+  // 回傳是否真的寫入；失敗時由這裡顯示訊息，呼叫端負責還原狀態
   MT.saveState = function saveState() {
+    if (MT.corruptData && !MT.corruptData.saved && !MT.corruptData.downloaded) {
+      MT.showToast("❌ 尚未儲存：請先下載頁面上方的原始資料");
+      return false;
+    }
     try {
+      // 啟動時讀不到既有資料，此時寫入可能蓋掉它
+      if (readFailed) throw new Error("啟動時無法讀取儲存空間");
+      if (pendingMergeBackup) {
+        localStorage.setItem(BACKUP_KEY, pendingMergeBackup);
+        pendingMergeBackup = null;
+      }
       localStorage.setItem(STORAGE_KEY, JSON.stringify(MT.state));
+      return true;
     } catch (e) {
       console.warn("寫入資料失敗。", e);
-      MT.showToast("⚠️ 無法儲存到瀏覽器（可能為隱私模式）");
+      MT.showToast("❌ 無法儲存到瀏覽器（可能為隱私模式或空間已滿）");
+      return false;
     }
   };
 
@@ -150,6 +233,8 @@
   // ---------- modal / toast ----------
   let modalResolve = null;
   MT.confirmModal = function confirmModal(msg) {
+    // 已有確認視窗開著時，後來的要求一律視為取消
+    if (modalResolve) return Promise.resolve(false);
     return new Promise((resolve) => {
       modalResolve = resolve;
       document.getElementById("modalMsg").textContent = msg;
@@ -168,6 +253,11 @@
   MT.showToast = function showToast(msg) {
     const t = document.getElementById("toast");
     t.textContent = msg;
+    // 手機上儲存列會固定在畫面底部，toast 改顯示在它上方
+    const bar = document.querySelector(".form-actions").getBoundingClientRect();
+    const covered = window.matchMedia("(max-width: 760px)").matches &&
+      bar.height > 0 && bar.bottom > window.innerHeight / 2 && bar.top < window.innerHeight;
+    t.style.bottom = covered ? `${window.innerHeight - bar.top + 12}px` : "";
     t.classList.add("show");
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => t.classList.remove("show"), 2200);
@@ -201,5 +291,6 @@
     if (MT.renderChart) MT.renderChart();
     if (MT.renderHistory) MT.renderHistory();
     if (MT.renderTiers) MT.renderTiers();
+    if (MT.renderBackupStatus) MT.renderBackupStatus();
   };
 })();

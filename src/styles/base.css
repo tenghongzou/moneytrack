@@ -34,7 +34,10 @@
     --shadow: 0 1px 3px rgba(0,0,0,.4);
   }
 }
+/* 手動選擇主題時，原生元件（日期選擇器、捲軸等）跟著換 */
+:root[data-theme="light"] { color-scheme: light; }
 :root[data-theme="dark"] {
+  color-scheme: dark;
   --bg: #0b1120;
   --surface: #131c31;
   --surface-2: #0f1728;
@@ -128,7 +131,7 @@ section { margin-bottom: 20px; }
 .goal-box { padding: 16px 18px; }
 .goal-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
 .goal-head .pct { font-weight: 700; color: var(--primary); }
-.goal-input { width: 160px; }
+.goal-input { width: 160px; max-width: 100%; }
 .progress { height: 12px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 999px; overflow: hidden; margin-top: 12px; }
 .progress > i { display: block; height: 100%; background: linear-gradient(90deg, var(--bank), var(--net)); border-radius: 999px; transition: width .4s ease; }
 
@@ -141,8 +144,10 @@ section { margin-bottom: 20px; }
 }
 .legend button.off { opacity: .35; text-decoration: line-through; }
 .legend .dot { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
-.chart-holder { position: relative; width: 100%; overflow-x: auto; }
-svg.chart { width: 100%; height: auto; display: block; }
+.chart-holder { position: relative; width: 100%; }
+/* pan-y：左右滑動看數值，上下滑動仍捲動頁面 */
+svg.chart { width: 100%; height: auto; display: block; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+svg.chart .chart-hit { cursor: crosshair; }
 .empty-hint { color: var(--text-muted); font-size: 14px; text-align: center; padding: 40px 12px; }
 .tooltip {
   position: absolute; pointer-events: none; background: var(--surface);
@@ -260,12 +265,29 @@ tbody tr.main:hover { background: var(--surface-2); }
 .report-actions { display: flex; gap: 10px; justify-content: center; margin-top: 18px; }
 
 @media (max-width: 760px) {
-  .cards { grid-template-columns: repeat(2, 1fr); }
+  .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .stat, .goal-box { padding: 14px; }
+  .stat .value { font-size: clamp(16px, 5.4vw, 24px); overflow-wrap: anywhere; }
   .form-grid { grid-template-columns: 1fr; }
   .line-row.bank-row { grid-template-columns: 1fr 1fr auto; }
   .bank-row .li-bank { grid-column: 1 / -1; }
-  .detail-wrap { grid-template-columns: 1fr; }
   thead th.hide-sm, tbody td.hide-sm { display: none; }
+  /* 歷史表只留日期、淨資產、操作；限定 tr.main 以免誤傷展開明細 */
+  .table-card thead th:nth-child(2), .table-card thead th:nth-child(3),
+  .table-card tr.main > td:nth-child(2), .table-card tr.main > td:nth-child(3) { display: none; }
+  .table-card thead th, .table-card tbody td { padding: 10px 6px; }
+  .table-card tr.main > td { white-space: nowrap; }
+  .row-actions button { margin-left: 2px; }
+  .detail-wrap { grid-template-columns: minmax(0, 1fr); padding: 4px 4px 8px; }
+  .detail-wrap li { gap: 12px; }
+  .detail-wrap li > span:first-child, .detail-note { min-width: 0; overflow-wrap: anywhere; }
+  .detail-wrap .num { white-space: nowrap; }
   .manage-card { justify-content: center; }
   .manage-card .spacer { display: none; }
+}
+@media (max-width: 340px) {
+  .cards { grid-template-columns: minmax(0, 1fr); }
+  .stat .value { font-size: 22px; }
+  .table-card table { font-size: 13px; }
+  .table-card thead th, .table-card tbody td { padding: 10px 4px; }
 }
