@@ -24,6 +24,7 @@
   // 以銀行簡稱比對並忽略空白，讓舊資料「台新活存」與「台新國際商業銀行／活存」視為同一帳戶
   const itemKey = (item) =>
     ((MT.findBank(item.bank)?.short ?? item.bank ?? "") + (item.name ?? "")).replace(/\s+/g, "").replace(/台/g, "臺");
+  MT.itemKey = itemKey;
 
   // 金額是餘額快照：同名項目以後者為準，其餘保留；未命名項目無從比對，一律保留。
   function mergeItems(base, incoming) {

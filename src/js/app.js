@@ -184,8 +184,32 @@
     return MT.state.entries.find((x) => x.date === date && x.id !== MT.editingId);
   }
 
-  function updateMergeHint() {
+  function updateDateState() {
     document.getElementById("mergeHint").hidden = !sameDateEntry(document.getElementById("dateInput").value);
+    document.getElementById("fillLastBanks").hidden = !lastBankEntry();
+  }
+
+  // 表單日期（含）以前最近一筆有銀行帳戶的紀錄；補登更早的日期時改用最新一筆
+  function lastBankEntry() {
+    const date = document.getElementById("dateInput").value;
+    const list = MT.sortedEntries().reverse()
+      .filter((e) => e.id !== MT.editingId && (e.banks || []).some(MT.itemKey));
+    return list.find((e) => !date || e.date <= date) || list[0];
+  }
+
+  // 已填的列保留不動，只補上表單裡還沒有的帳戶
+  function fillLastBanks() {
+    const last = lastBankEntry();
+    if (!last) return;
+    const container = document.getElementById("bankRows");
+    const current = collectRows(container);
+    const keys = new Set(current.map(MT.itemKey));
+    const added = last.banks.filter((b) => MT.itemKey(b) && !keys.has(MT.itemKey(b)));
+    if (!added.length) { MT.showToast("ℹ️ 上次的帳戶都已在表單中"); return; }
+    container.innerHTML = "";
+    [...current, ...added].forEach((b) => addRow(container, b));
+    recalcForm();
+    MT.showToast(`✅ 已帶入 ${last.date} 的 ${added.length} 個帳戶，請更新金額`);
   }
 
   function resetForm() {
@@ -200,7 +224,7 @@
     document.getElementById("saveBtn").textContent = "儲存紀錄";
     document.getElementById("editingBadge").hidden = true;
     document.getElementById("cancelEditBtn").hidden = true;
-    updateMergeHint();
+    updateDateState();
     recalcForm();
   }
 
@@ -217,7 +241,7 @@
     document.getElementById("saveBtn").textContent = "更新紀錄";
     document.getElementById("editingBadge").hidden = false;
     document.getElementById("cancelEditBtn").hidden = false;
-    updateMergeHint();
+    updateDateState();
     recalcForm();
     document.querySelector(".form-card").scrollIntoView({ behavior: "smooth", block: "start" });
   }
@@ -303,8 +327,9 @@
   // ---------- events ----------
   function bindEvents() {
     document.getElementById("addBank").addEventListener("click", () => addRow(document.getElementById("bankRows")));
+    document.getElementById("fillLastBanks").addEventListener("click", fillLastBanks);
     document.getElementById("addStock").addEventListener("click", () => addRow(document.getElementById("stockRows")));
-    document.getElementById("dateInput").addEventListener("input", updateMergeHint);
+    document.getElementById("dateInput").addEventListener("input", updateDateState);
     document.getElementById("saveBtn").addEventListener("click", saveEntry);
     document.getElementById("cancelEditBtn").addEventListener("click", resetForm);
 
@@ -336,7 +361,7 @@
         if (!ok) return;
         MT.state.entries = MT.state.entries.filter((x) => x.id !== delBtn.dataset.del);
         if (MT.editingId === delBtn.dataset.del) resetForm();
-        else { refreshNameSuggestions(); updateMergeHint(); }
+        else { refreshNameSuggestions(); updateDateState(); }
         MT.saveState();
         MT.renderAll();
         MT.showToast("🗑️ 已刪除紀錄");
