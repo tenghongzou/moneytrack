@@ -167,6 +167,8 @@ input:focus { outline: none; border-color: var(--primary); }
 .rows-head .subtotal b { color: var(--text); }
 .line-rows { display: flex; flex-direction: column; gap: 8px; }
 .line-row { display: grid; grid-template-columns: 1.2fr 1fr auto; gap: 8px; align-items: center; }
+.line-row.bank-row { grid-template-columns: 1fr 1.3fr 1fr auto; }
+.merge-hint { margin: 0 0 12px; font-size: 13px; color: var(--text-muted); }
 .icon-btn {
   border: 1px solid var(--border); background: var(--surface); color: var(--text-muted);
   width: 34px; height: 36px; border-radius: 9px; cursor: pointer; font-size: 16px; line-height: 1;
@@ -212,6 +214,8 @@ tbody tr.main:hover { background: var(--surface-2); }
 .detail-wrap h4 { margin: 0 0 6px; font-size: 12px; color: var(--text-muted); }
 .detail-wrap ul { margin: 0; padding: 0; list-style: none; }
 .detail-wrap li { display: flex; justify-content: space-between; padding: 3px 0; font-size: 13px; border-bottom: 1px dashed var(--border); }
+.detail-wrap li.bank-group { font-weight: 600; }
+.detail-wrap li.bank-account { padding-left: 14px; color: var(--text-muted); }
 .detail-note { grid-column: 1 / -1; font-size: 13px; color: var(--text-muted); }
 
 /* Data manage */
@@ -258,6 +262,8 @@ tbody tr.main:hover { background: var(--surface-2); }
 @media (max-width: 760px) {
   .cards { grid-template-columns: repeat(2, 1fr); }
   .form-grid { grid-template-columns: 1fr; }
+  .line-row.bank-row { grid-template-columns: 1fr 1fr auto; }
+  .bank-row .li-bank { grid-column: 1 / -1; }
   .detail-wrap { grid-template-columns: 1fr; }
   thead th.hide-sm, tbody td.hide-sm { display: none; }
   .manage-card { justify-content: center; }

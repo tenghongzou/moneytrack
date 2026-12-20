@@ -40,6 +40,22 @@
   };
 
   // ---------- render history ----------
+  function bankListHtml(banks) {
+    if (!banks.length) return '<li><span class="flat">無</span></li>';
+    const groups = new Map();
+    for (const b of banks) {
+      const key = b.bank || "";
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(b);
+    }
+    const line = (label, amount, cls) =>
+      `<li class="${cls}"><span>${MT.escapeHtml(label)}</span><span class="num">${MT.fmt(amount)}</span></li>`;
+    return [...groups].map(([bank, items]) =>
+      (bank ? line(bank, MT.sum(items), "bank-group") : "") +
+      items.map((b) => line(b.name || "（未命名）", b.amount, bank ? "bank-account" : "")).join("")
+    ).join("");
+  }
+
   MT.renderHistory = function renderHistory() {
     const tbody = document.getElementById("historyBody");
     const emptyEl = document.getElementById("historyEmpty");
@@ -71,9 +87,7 @@
       detail.className = "detail-row";
       detail.hidden = true;
       detail.dataset.detail = entry.id;
-      const bankList = (entry.banks || []).length
-        ? entry.banks.map((b) => `<li><span>${MT.escapeHtml(b.name || "（未命名）")}</span><span class="num">${MT.fmt(b.amount)}</span></li>`).join("")
-        : '<li><span class="flat">無</span></li>';
+      const bankList = bankListHtml(entry.banks || []);
       const stockList = (entry.stocks || []).length
         ? entry.stocks.map((s) => `<li><span>${MT.escapeHtml(s.name || "（未命名）")}</span><span class="num">${MT.fmt(s.amount)}</span></li>`).join("")
         : '<li><span class="flat">無</span></li>';
@@ -88,42 +102,58 @@
 
   // ---------- form (dynamic rows) ----------
   function refreshNameSuggestions() {
-    const entries = MT.sortedEntries().reverse();
-    for (const [field, listId] of [["banks", "bankRows-names"], ["stocks", "stockRows-names"]]) {
-      const names = new Set();
-      for (const entry of entries) {
-        for (const item of entry[field] || []) {
-          const name = String(item.name ?? "").trim();
-          if (name) names.add(name);
-        }
+    fillSuggestions("bankRows-banks", "banks", "bank");
+    fillSuggestions("bankRows-names", "banks", "name");
+    fillSuggestions("stockRows-names", "stocks", "name");
+  }
+
+  function fillSuggestions(listId, field, prop, filter = () => true) {
+    const values = new Set();
+    for (const entry of MT.sortedEntries().reverse()) {
+      for (const item of entry[field] || []) {
+        const value = String(item[prop] ?? "").trim();
+        if (value && filter(item)) values.add(value);
       }
-      const options = document.createDocumentFragment();
-      for (const name of names) {
-        const option = document.createElement("option");
-        option.value = name;
-        options.appendChild(option);
-      }
-      document.getElementById(listId).replaceChildren(options);
     }
+    document.getElementById(listId).replaceChildren(...[...values].map((value) => {
+      const option = document.createElement("option");
+      option.value = value;
+      return option;
+    }));
+  }
+
+  // 帳戶建議只列出該列銀行用過的帳戶；新銀行則列出全部
+  function suggestAccounts(bank) {
+    const known = MT.state.entries.some((e) => (e.banks || []).some((b) => b.bank === bank));
+    fillSuggestions("bankRows-names", "banks", "name", (b) => !bank || !known || b.bank === bank);
   }
 
   function addRow(container, item) {
     const row = document.createElement("div");
-    row.className = "line-row";
+    const isBank = container.id === "bankRows";
+    row.className = isBank ? "line-row bank-row" : "line-row";
     row.innerHTML =
-      `<input type="text" class="li-name" placeholder="名稱" list="${container.id}-names" autocomplete="off" value="${item ? MT.escapeHtml(item.name || "") : ""}">` +
+      (isBank ? `<input type="text" class="li-bank" placeholder="銀行" aria-label="銀行" list="bankRows-banks" autocomplete="off" value="${item ? MT.escapeHtml(item.bank || "") : ""}">` : "") +
+      `<input type="text" class="li-name" placeholder="${isBank ? "帳戶" : "名稱"}" aria-label="${isBank ? "帳戶" : "名稱"}" list="${container.id}-names" autocomplete="off" value="${item ? MT.escapeHtml(item.name || "") : ""}">` +
       `<input type="number" class="li-amount" placeholder="金額" min="0" step="1" value="${item && item.amount != null ? item.amount : ""}">` +
       `<button type="button" class="icon-btn" title="刪除此列">✕</button>`;
     row.querySelector(".icon-btn").addEventListener("click", () => { row.remove(); recalcForm(); });
     row.querySelectorAll("input").forEach((inp) => inp.addEventListener("input", recalcForm));
+    if (isBank) {
+      row.querySelector(".li-name").addEventListener("focus", () => suggestAccounts(row.querySelector(".li-bank").value.trim()));
+    }
     container.appendChild(row);
   }
 
   function collectRows(container) {
-    return [...container.querySelectorAll(".line-row")].map((r) => ({
-      name: r.querySelector(".li-name").value.trim(),
-      amount: Number(r.querySelector(".li-amount").value) || 0,
-    })).filter((x) => x.name !== "" || x.amount !== 0);
+    return [...container.querySelectorAll(".line-row")].map((r) => {
+      const item = {
+        name: r.querySelector(".li-name").value.trim(),
+        amount: Number(r.querySelector(".li-amount").value) || 0,
+      };
+      const bank = r.querySelector(".li-bank");
+      return bank ? { bank: bank.value.trim(), ...item } : item;
+    }).filter((x) => x.bank || x.name !== "" || x.amount !== 0);
   }
 
   function recalcForm() {
@@ -132,6 +162,14 @@
     document.getElementById("bankSubtotal").textContent = MT.fmt(bank);
     document.getElementById("stockSubtotal").textContent = MT.fmt(stock);
     document.getElementById("formNet").textContent = MT.fmt(bank + stock);
+  }
+
+  function sameDateEntry(date) {
+    return MT.state.entries.find((x) => x.date === date && x.id !== MT.editingId);
+  }
+
+  function updateMergeHint() {
+    document.getElementById("mergeHint").hidden = !sameDateEntry(document.getElementById("dateInput").value);
   }
 
   function resetForm() {
@@ -146,6 +184,7 @@
     document.getElementById("saveBtn").textContent = "儲存紀錄";
     document.getElementById("editingBadge").hidden = true;
     document.getElementById("cancelEditBtn").hidden = true;
+    updateMergeHint();
     recalcForm();
   }
 
@@ -162,6 +201,7 @@
     document.getElementById("saveBtn").textContent = "更新紀錄";
     document.getElementById("editingBadge").hidden = false;
     document.getElementById("cancelEditBtn").hidden = false;
+    updateMergeHint();
     recalcForm();
     document.querySelector(".form-card").scrollIntoView({ behavior: "smooth", block: "start" });
   }
@@ -174,14 +214,12 @@
     if (banks.length === 0 && stocks.length === 0) { MT.showToast("⚠️ 請至少填入一筆金額"); return; }
     const note = document.getElementById("noteInput").value.trim();
 
-    if (MT.editingId) {
-      const e = MT.state.entries.find((x) => x.id === MT.editingId);
-      if (e) { e.date = date; e.banks = banks; e.stocks = stocks; e.note = note; }
-      MT.showToast("✅ 已更新紀錄");
-    } else {
-      MT.state.entries.push({ id: MT.uid(), date, banks, stocks, note });
-      MT.showToast("✅ 已新增紀錄");
-    }
+    const merging = Boolean(sameDateEntry(date));
+    const editing = MT.state.entries.find((x) => x.id === MT.editingId);
+    const entry = { ...(editing || { id: MT.uid() }), date, banks, stocks, note };
+    // 放到最後面，合併時以本次輸入的金額為準
+    MT.state.entries = MT.mergeEntriesByDate([...MT.state.entries.filter((x) => x !== editing), entry]);
+    MT.showToast(merging ? `✅ 已合併到 ${date} 的紀錄` : editing ? "✅ 已更新紀錄" : "✅ 已新增紀錄");
     MT.saveState();
     resetForm();
     MT.renderAll();
@@ -212,7 +250,7 @@
         if (!data || !Array.isArray(data.entries)) throw new Error("格式不符");
         const ok = await MT.confirmModal(`確定匯入嗎？將以檔案中的 ${data.entries.length} 筆紀錄「覆蓋」目前所有資料。`);
         if (!ok) return;
-        MT.state = Object.assign(MT.defaultState(), data);
+        MT.state = MT.normalizeState(data);
         MT.saveState();
         document.getElementById("goalInput").value = MT.state.goal || "";
         resetForm();
@@ -250,6 +288,7 @@
   function bindEvents() {
     document.getElementById("addBank").addEventListener("click", () => addRow(document.getElementById("bankRows")));
     document.getElementById("addStock").addEventListener("click", () => addRow(document.getElementById("stockRows")));
+    document.getElementById("dateInput").addEventListener("input", updateMergeHint);
     document.getElementById("saveBtn").addEventListener("click", saveEntry);
     document.getElementById("cancelEditBtn").addEventListener("click", resetForm);
 
@@ -281,7 +320,7 @@
         if (!ok) return;
         MT.state.entries = MT.state.entries.filter((x) => x.id !== delBtn.dataset.del);
         if (MT.editingId === delBtn.dataset.del) resetForm();
-        else refreshNameSuggestions();
+        else { refreshNameSuggestions(); updateMergeHint(); }
         MT.saveState();
         MT.renderAll();
         MT.showToast("🗑️ 已刪除紀錄");

@@ -82,6 +82,7 @@
           <label for="dateInput">紀錄日期</label>
           <input type="date" id="dateInput">
         </div>
+        <p class="merge-hint" id="mergeHint" hidden>ℹ️ 這一天已有紀錄，儲存後會合併成一筆；同名的帳戶或持股以這次輸入的金額為準。</p>
         <div class="form-grid">
           <div>
             <div class="rows-head">
@@ -89,6 +90,7 @@
               <span class="subtotal">小計 <b id="bankSubtotal">NT$0</b></span>
             </div>
             <div class="line-rows" id="bankRows"></div>
+            <datalist id="bankRows-banks"></datalist>
             <datalist id="bankRows-names"></datalist>
             <button type="button" class="add-line" id="addBank">＋ 新增銀行帳戶</button>
           </div>

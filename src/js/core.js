@@ -3,6 +3,7 @@
   const MT = (window.MoneyTrack = window.MoneyTrack || {});
 
   const STORAGE_KEY = "personal-bank-log-v1";
+  const BACKUP_KEY = "personal-bank-log-v1-before-merge";
   const THEME_KEY = "personal-bank-log-theme";
   const CN = "'PingFang TC','Microsoft JhengHei','Heiti TC','Noto Sans TC',system-ui,sans-serif";
   const money = new Intl.NumberFormat("zh-TW", { style: "currency", currency: "TWD", maximumFractionDigits: 0 });
@@ -10,6 +11,49 @@
   const fmt = (n) => money.format(Math.round(n || 0));
 
   const defaultState = () => ({ version: 1, goal: 0, currency: "TWD", entries: [] });
+
+  // ---------- normalize / merge ----------
+  // 舊資料的銀行帳戶只有 name（如「國泰世華 台幣活期存款」），以第一個空白拆成銀行與帳戶。
+  function normalizeBank(item) {
+    const name = String(item.name ?? "").trim();
+    if (item.bank != null) return { ...item, bank: String(item.bank).trim(), name };
+    const m = name.match(/^(\S+)\s+(.+)$/);
+    return m ? { ...item, bank: m[1], name: m[2] } : { ...item, bank: "", name };
+  }
+
+  MT.itemLabel = (item) => [item.bank, item.name].filter(Boolean).join(" ");
+  // 忽略空白，讓「台新活存」與「台新／活存」視為同一帳戶
+  const itemKey = (item) => MT.itemLabel(item).replace(/\s+/g, "");
+
+  // 金額是餘額快照：同名項目以後者為準，其餘保留；未命名項目無從比對，一律保留。
+  function mergeItems(base, incoming) {
+    const keys = new Set(incoming.map(itemKey).filter(Boolean));
+    return [...base.filter((x) => !keys.has(itemKey(x))), ...incoming];
+  }
+
+  // 同一天只留一筆；陣列中較後面的紀錄視為較新。
+  MT.mergeEntriesByDate = function mergeEntriesByDate(entries) {
+    const byDate = new Map();
+    const result = [];
+    for (const entry of entries) {
+      const target = entry.date ? byDate.get(entry.date) : null;
+      if (!target) {
+        const copy = { ...entry };
+        result.push(copy);
+        if (copy.date) byDate.set(copy.date, copy);
+        continue;
+      }
+      target.banks = mergeItems(target.banks || [], entry.banks || []);
+      target.stocks = mergeItems(target.stocks || [], entry.stocks || []);
+      target.note = [...new Set([target.note, entry.note].filter(Boolean))].join("；");
+    }
+    return result;
+  };
+
+  MT.normalizeState = function normalizeState(data) {
+    const entries = data.entries.map((e) => ({ ...e, banks: (e.banks || []).map(normalizeBank) }));
+    return Object.assign(defaultState(), data, { entries: MT.mergeEntriesByDate(entries) });
+  };
 
   MT.STORAGE_KEY = STORAGE_KEY;
   MT.THEME_KEY = THEME_KEY;
@@ -30,7 +74,10 @@
       if (!raw) return defaultState();
       const data = JSON.parse(raw);
       if (!data || !Array.isArray(data.entries)) return defaultState();
-      return Object.assign(defaultState(), data);
+      const state = MT.normalizeState(data);
+      // 合併會捨棄同日同名的舊金額，先留一份合併前的原始資料
+      if (state.entries.length < data.entries.length) localStorage.setItem(BACKUP_KEY, raw);
+      return state;
     } catch (e) {
       console.warn("讀取資料失敗，改用空資料。", e);
       return defaultState();
