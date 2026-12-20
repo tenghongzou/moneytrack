@@ -7,6 +7,7 @@ const PUBLIC_FILES = [
   'index.html',
   'src/styles/base.css',
   'src/styles/tiers.css',
+  'src/js/banks.js',
   'src/js/core.js',
   'src/js/chart.js',
   'src/js/report.js',

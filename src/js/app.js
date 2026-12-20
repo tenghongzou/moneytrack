@@ -103,6 +103,7 @@
   // ---------- form (dynamic rows) ----------
   function refreshNameSuggestions() {
     fillSuggestions("bankRows-banks", "banks", "bank");
+    appendBankDirectory();
     fillSuggestions("bankRows-names", "banks", "name");
     fillSuggestions("stockRows-names", "stocks", "name");
   }
@@ -122,6 +123,19 @@
     }));
   }
 
+  // 用過的銀行排前面，其後接內建名單；標籤含代碼與簡稱，方便搜尋
+  function appendBankDirectory() {
+    const list = document.getElementById("bankRows-banks");
+    const used = new Set([...list.options].map((o) => o.value));
+    for (const { name } of MT.BANKS) {
+      if (!used.has(name)) list.appendChild(Object.assign(document.createElement("option"), { value: name }));
+    }
+    for (const option of list.options) {
+      const bank = MT.findBank(option.value);
+      if (bank) option.label = `${bank.code} ${bank.short}`;
+    }
+  }
+
   // 帳戶建議只列出該列銀行用過的帳戶；新銀行則列出全部
   function suggestAccounts(bank) {
     const known = MT.state.entries.some((e) => (e.banks || []).some((b) => b.bank === bank));
@@ -133,14 +147,16 @@
     const isBank = container.id === "bankRows";
     row.className = isBank ? "line-row bank-row" : "line-row";
     row.innerHTML =
-      (isBank ? `<input type="text" class="li-bank" placeholder="銀行" aria-label="銀行" list="bankRows-banks" autocomplete="off" value="${item ? MT.escapeHtml(item.bank || "") : ""}">` : "") +
+      (isBank ? `<input type="text" class="li-bank" placeholder="銀行／代碼" aria-label="銀行" list="bankRows-banks" autocomplete="off" value="${item ? MT.escapeHtml(item.bank || "") : ""}">` : "") +
       `<input type="text" class="li-name" placeholder="${isBank ? "帳戶" : "名稱"}" aria-label="${isBank ? "帳戶" : "名稱"}" list="${container.id}-names" autocomplete="off" value="${item ? MT.escapeHtml(item.name || "") : ""}">` +
       `<input type="number" class="li-amount" placeholder="金額" min="0" step="1" value="${item && item.amount != null ? item.amount : ""}">` +
       `<button type="button" class="icon-btn" title="刪除此列">✕</button>`;
     row.querySelector(".icon-btn").addEventListener("click", () => { row.remove(); recalcForm(); });
     row.querySelectorAll("input").forEach((inp) => inp.addEventListener("input", recalcForm));
     if (isBank) {
-      row.querySelector(".li-name").addEventListener("focus", () => suggestAccounts(row.querySelector(".li-bank").value.trim()));
+      const bankInput = row.querySelector(".li-bank");
+      bankInput.addEventListener("change", () => { bankInput.value = MT.canonicalBank(bankInput.value); });
+      row.querySelector(".li-name").addEventListener("focus", () => suggestAccounts(MT.canonicalBank(bankInput.value)));
     }
     container.appendChild(row);
   }
@@ -152,7 +168,7 @@
         amount: Number(r.querySelector(".li-amount").value) || 0,
       };
       const bank = r.querySelector(".li-bank");
-      return bank ? { bank: bank.value.trim(), ...item } : item;
+      return bank ? { bank: MT.canonicalBank(bank.value), ...item } : item;
     }).filter((x) => x.bank || x.name !== "" || x.amount !== 0);
   }
 

@@ -16,14 +16,14 @@
   // 舊資料的銀行帳戶只有 name（如「國泰世華 台幣活期存款」），以第一個空白拆成銀行與帳戶。
   function normalizeBank(item) {
     const name = String(item.name ?? "").trim();
-    if (item.bank != null) return { ...item, bank: String(item.bank).trim(), name };
+    if (item.bank != null) return { ...item, bank: MT.canonicalBank(item.bank), name };
     const m = name.match(/^(\S+)\s+(.+)$/);
-    return m ? { ...item, bank: m[1], name: m[2] } : { ...item, bank: "", name };
+    return m ? { ...item, bank: MT.canonicalBank(m[1]), name: m[2] } : { ...item, bank: "", name };
   }
 
-  MT.itemLabel = (item) => [item.bank, item.name].filter(Boolean).join(" ");
-  // 忽略空白，讓「台新活存」與「台新／活存」視為同一帳戶
-  const itemKey = (item) => MT.itemLabel(item).replace(/\s+/g, "");
+  // 以銀行簡稱比對並忽略空白，讓舊資料「台新活存」與「台新國際商業銀行／活存」視為同一帳戶
+  const itemKey = (item) =>
+    ((MT.findBank(item.bank)?.short ?? item.bank ?? "") + (item.name ?? "")).replace(/\s+/g, "").replace(/台/g, "臺");
 
   // 金額是餘額快照：同名項目以後者為準，其餘保留；未命名項目無從比對，一律保留。
   function mergeItems(base, incoming) {
